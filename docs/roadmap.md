@@ -3,7 +3,8 @@
 - [x] Python-Paket, Git-Struktur und Projektkonzept anlegen
 - [x] Minimale Kreuzung mit geschützten Phasenwechseln
 - [x] Feste Vergleichssteuerung und Q-Learning-Baustein
-- [ ] Fahrzeugankunftszeiten und Wartezeit je Zufahrt erfassen
+- [x] Individuelle Wartezeiten und Wartezeit je Zufahrt erfassen
+- [x] Lokale Browseransicht mit Animation, Steuerung und Live-Kennzahlen
 - [ ] Konfigurationsdateien laden und wechselnde Nachfrage implementieren
 - [ ] Zustandsdiskretisierung und Trainingsschleife implementieren
 - [ ] Q-Tabelle speichern und trainierte Policy ohne Exploration auswerten

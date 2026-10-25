@@ -19,7 +19,9 @@ def main():
     print(json.dumps({"controller": "fixed_time", "steps": args.steps,
                       "seed": args.seed, "arrived": env.arrived,
                       "departed": env.departed, "remaining_queues": env.queues,
-                      "total_wait_vehicle_seconds": env.total_wait}, indent=2))
+                      "total_wait_vehicle_seconds": env.total_wait,
+                      "mean_departed_wait_seconds": env.snapshot()["mean_departed_wait"],
+                      "max_wait_seconds": env.max_wait}, indent=2))
 
 
 if __name__ == "__main__":

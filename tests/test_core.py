@@ -1,5 +1,5 @@
 import unittest
-from smart_traffic.simulation.intersection import Intersection, SimulationConfig
+from smart_traffic.simulation.intersection import Intersection, SimulationConfig, Vehicle
 from smart_traffic.agents.q_learning import QLearningAgent
 
 
@@ -9,7 +9,8 @@ class IntersectionTests(unittest.TestCase):
         env.step(1)
         self.assertEqual(env.green_axis, 0)
         env.step(1)
-        env.queues = [1, 1, 1, 1]
+        for i, lane in enumerate(env.lanes):
+            lane.append(Vehicle(i + 1))
         env.step(1)
         self.assertEqual(env.queues, [1, 1, 1, 1])
         env.step(1)
