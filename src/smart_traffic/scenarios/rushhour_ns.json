@@ -1,0 +1,6 @@
+{
+  "name": "rushhour_ns",
+  "label": "Rushhour Nord–Süd",
+  "duration": 3600,
+  "phases": [{"until": 3600, "rates": [0.33, 0.33, 0.09, 0.09]}]
+}

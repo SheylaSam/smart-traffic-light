@@ -10,6 +10,9 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+analysis = ["matplotlib>=3.8"]
+
 [project.scripts]
 smart-traffic = "smart_traffic.cli:main"
 smart-traffic-ui = "smart_traffic.visualization.server:main"
@@ -18,4 +21,5 @@ smart-traffic-ui = "smart_traffic.visualization.server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
+"smart_traffic" = ["scenarios/*.json"]
 "smart_traffic.visualization" = ["static/*"]

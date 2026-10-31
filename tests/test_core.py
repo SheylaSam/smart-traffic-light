@@ -5,7 +5,7 @@ from smart_traffic.agents.q_learning import QLearningAgent
 
 class IntersectionTests(unittest.TestCase):
     def test_switch_respects_minimum_green_and_clearance(self):
-        env = Intersection(SimulationConfig((0, 0, 0, 0), min_green=2, clearance=2))
+        env = Intersection(SimulationConfig((0, 0, 0, 0), min_green=2, clearance=2, startup_loss=0))
         env.step(1)
         self.assertEqual(env.green_axis, 0)
         env.step(1)
@@ -30,7 +30,7 @@ class IntersectionTests(unittest.TestCase):
                 self.assertTrue(all(q >= 0 for q in env.queues))
 
     def test_reward_matches_waiting(self):
-        env = Intersection(SimulationConfig((1, 1, 1, 1)))
+        env = Intersection(SimulationConfig((1, 1, 1, 1), startup_loss=0))
         _, reward = env.step(0)
         self.assertEqual(reward, -2)
         self.assertEqual(env.total_wait, 2)

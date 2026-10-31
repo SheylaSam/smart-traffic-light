@@ -19,7 +19,7 @@ class WaitTests(unittest.TestCase):
             self.assertEqual(sum(env.lane_departed), env.departed)
 
     def test_known_red_wait_and_departure(self):
-        env = Intersection(SimulationConfig((0, 0, 1, 0), min_green=2, clearance=2))
+        env = Intersection(SimulationConfig((0, 0, 1, 0), min_green=2, clearance=2, startup_loss=0))
         env.step(0)
         env.step(0)
         env.step(1)

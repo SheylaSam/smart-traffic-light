@@ -7,29 +7,35 @@
 - Pro Zufahrt kommt mit einer festgelegten Wahrscheinlichkeit ein Fahrzeug pro Sekunde an. Zufahrten sind im ersten Modell unabhängig.
 - Pro grüner Zufahrt kann ein Fahrzeug pro Sekunde passieren; keine Abbieger, Fussgänger oder begrenzten Strassenkapazitäten.
 - Aktionen: Grün beibehalten (0) oder Phasenwechsel anfordern (1).
-- Ein Wechsel wird erst nach der Mindestgrünzeit akzeptiert. Während der konfigurierten Gelb-/Räumungszeit passieren keine Fahrzeuge.
+- Ein Wechsel wird erst nach der Mindestgrünzeit (5 s) akzeptiert. Während der Gelb-/Räumungszeit (3 s) passieren keine Fahrzeuge.
+- **Anfahrverlust:** In den ersten 2 Sekunden einer Grünphase fährt noch kein Fahrzeug ab. Das macht jeden Wechsel etwas teurer.
+- **Maximalgrün:** Hat eine Achse seit 60 s Grün und wartet auf der anderen Achse mindestens ein Fahrzeug, leitet die Umgebung den Wechsel selbst ein.
+- **Wartezeit-Schutz:** Wartet auf der roten Achse ein Fahrzeug seit 90 s, erzwingt die Umgebung den Wechsel, sobald das Mindestgrün erfüllt ist. Wartet das so lange auf der grünen Achse, wird ein Wechselwunsch ignoriert. Haben beide Achsen solche Fahrzeuge, hat die Achse mit der längsten Wartezeit Vorrang. Eingriffe gegen den Wunsch der Steuerung werden gezählt (`guard_interventions`): Jeder erzwungene Wechsel zählt einmal; ein abgelehnter Wechselwunsch zählt höchstens einmal je Grünphase, auch wenn die Steuerung ihn Sekunde für Sekunde wiederholt. So hängt die Zahl nicht davon ab, wie oft eine Steuerung nachfragt. Die Zählung ändert nichts daran, welche Wechsel stattfinden.
+- Diese festen Regeln gelten für jede Steuerung, auch für den Agenten, und werden nicht gelernt. Die Werte stehen in `SimulationConfig`.
+- Szenarien (`normal`, `rushhour_ns`, `rushhour_ow`) legen die Ankunftswahrscheinlichkeit je Zufahrt fest, optional abschnittsweise über die Zeit; sie liegen als JSON in `src/smart_traffic/scenarios/`. Eine Episode dauert 3600 simulierte Sekunden, die Umgebung hat die Schnittstelle `reset(seed)` / `step(action)`.
 - Reward: negative Anzahl der nach dem Schritt wartenden Fahrzeuge. Über alle Schritte ergibt das die negative kumulierte Wartezeit in Fahrzeugsekunden.
 - Am Horizont noch wartende Fahrzeuge bleiben in der Auswertung sichtbar; ihre bisherige Wartezeit zählt mit.
 
-## Geplanter Lernzustand
+## Lernzustand
 
-Diskretisierte Warteschlangen aller vier Zufahrten, aktuelle Grünachse, diskretisierte Grünphasendauer sowie verbleibende Räumungszeit. Die Zustandsdiskretisierung ist eine Approximation und muss auf Informationsverlust geprüft werden.
+Der Zustand ist relativ zur aktuellen Grünachse, damit der Agent „meine Seite / andere Seite“ lernt und beide Achsen dieselbe Tabelle nutzen: Warteschlange der grünen Achse (Summe beider Zufahrten) und der roten Achse, je in sieben Klassen (0, 1–2, 3–5, 6–9, 10–14, 15–24, 25+), dazu die Dauer der Grünphase in vier Klassen (vor Mindestgrün / kurz / mittel / lang) und ob gerade Räumung läuft. Die Zustandsdiskretisierung ist eine Approximation und kann Information verlieren; das ist beim Lesen der Ergebnisse zu bedenken.
+
+Training: tabellarisches Q-Learning mit α = 0.1, γ = 0.98, ε linear von 1.0 auf 0.05, 500 Episoden pro Lauf, in jeder Episode ein zufälliges Szenario mit um ±15 % gestreuten Ankunftsraten.
 
 ## Evaluation
 
-1. Auf getrennten Seeds trainieren, Parameter abstimmen und abschliessend testen.
-2. Feste Grünzeiten auf Validierungsszenarien sinnvoll abstimmen.
-3. Beide Steuerungen auf identischen Testankünften vergleichen.
-4. Mehrere Trainings- und Test-Seeds verwenden und Streuung berichten.
-5. Gleichmässigen Verkehr, asymmetrische Rushhour und einen Richtungswechsel untersuchen.
-6. Kumulierte Wartezeit, Durchsatz, Restwarteschlangen sowie Wartezeiten je Zufahrt berichten. Individuelle Wartezeiten werden pro Fahrzeug hochgezählt. Der Mittelwert abgefahrener Fahrzeuge und die maximale Wartezeit inklusive noch wartender Fahrzeuge sind in der Browseransicht getrennt bezeichnet.
+1. Auf getrennten Seeds trainieren, Parameter abstimmen und abschliessend testen: Trainingsepisoden ziehen ihre Seeds aus einem eigenen Bereich, die feste Ampel wird auf den Validierungs-Seeds 1000–1019 eingestellt, getestet wird auf den Test-Seeds 2000–2049.
+2. Feste Grünzeiten auf Validierungsszenarien abstimmen: Rastersuche von Mindest- bis Maximalgrün, einmal als Tagesplan (Szenarien nach Tagesstunden gewichtet: 0.75 / 0.125 / 0.125) und einmal als bester Plan je Szenario.
+3. Alle Steuerungen auf identischen Testankünften vergleichen: Tagesplan, bester Plan je Szenario, Faustregel (wechseln, wenn die eigene Seite leer ist und drüben jemand wartet) und der gelernte Agent.
+4. Mehrere Trainingsläufe (Seeds 1–5) und Test-Seeds verwenden und Streuung berichten.
+5. Gleichmässigen Verkehr und die asymmetrische Rushhour (Nord–Süd und Ost–West) untersuchen. Ein Richtungswechsel ist noch nicht umgesetzt.
+6. Mittlere Wartezeit pro angekommenem Fahrzeug, Verbesserung und Gewinnquote gegenüber dem Tagesplan (je Seed gepaart), mittlere und längste Wartezeit je Richtung (Nord/Süd = Zufahrten Nord und Süd, Ost/West = Ost und West) und Eingriffe des Wartezeit-Schutzes berichten. Individuelle Wartezeiten werden pro Fahrzeug hochgezählt; noch wartende Fahrzeuge zählen mit. Die mittlere Wartezeit einer Richtung ist, wie die Gesamtkennzahl, die Summe der Wartezeiten aller auf dieser Achse angekommenen Fahrzeuge geteilt durch ihre Anzahl; die längste Wartezeit einer Richtung ist das Maximum über beide Zufahrten der Achse.
 
-## Offene Entscheidungen
+Die Befehle dazu stehen im [README](../README.md#training-und-auswertung), die Ergebnisse in [results/README.md](results/README.md).
 
-- Queue-Bins, maximale Phasendauer und ggf. Begrenzung langer Rotzeiten.
-- Trainingsumfang, Lernrate, Diskontierung und Exploration.
-- Fairness: vorab messbares Kriterium und akzeptable Grenzwerte definieren.
-- Visualisierung erst nach Prüfung von Simulation und Messgrössen ergänzen.
+## Entscheidungen und offene Punkte
+
+Die frühere Liste offener Entscheidungen (Klassen, Maximalgrün, Wartezeit-Begrenzung, Trainingsumfang, Fairness-Kriterium) ist durch das Gesamtkonzept ersetzt: siehe die [Spec](superpowers/specs/2026-10-31-lernende-ampel-design.md), insbesondere Abschnitt 6 (technisches Design) und Abschnitt 8 (Erfolgskriterien). Offen sind Replay-Export, Widget und Präsentation (siehe [roadmap.md](roadmap.md)).
 
 ## Browseransicht und Messkonvention
 
@@ -39,4 +45,4 @@ In jedem Schritt entstehen zuerst die Ankünfte, danach erfolgen Freigaben, ansc
 
 Die Signalanzeige beschreibt das zuletzt simulierte Sekundenintervall: Beim Wechsel eine Sekunde Gelb für die bisher grüne Achse, danach zwei Sekunden alle Rot. Während aller drei Intervalle gibt es keine Durchfahrten. Die Sicherheitsregel ist fest und wird nicht vom Agenten gelernt.
 
-Aktuell werden keine Strassenkapazität, Anfahrverluste oder Fahrzeiten modelliert. Lange Warteschlangen können über den sichtbaren Ausschnitt hinausreichen; die Zahlen und Kennzahlen erfassen weiterhin alle Fahrzeuge.
+Aktuell werden keine Strassenkapazität und keine Fahrzeiten modelliert; der Anfahrverlust ist ein fester Wert von 2 Sekunden. Lange Warteschlangen können über den sichtbaren Ausschnitt hinausreichen; die Zahlen und Kennzahlen erfassen weiterhin alle Fahrzeuge.
