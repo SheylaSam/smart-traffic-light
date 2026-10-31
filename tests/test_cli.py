@@ -325,6 +325,36 @@ class CliTests(unittest.TestCase):
             self.assertIn("fehlt", err)
             self.assertEqual(fails(["export-replays", "--seconds", "0"])[0], 2)
 
+    def test_build_widget_from_export(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            quiet(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            quiet(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval", "--out", f"{d}/replays",
+                   "--seconds", "30"])
+            out = Path(d, "site", "widget")
+            quiet(["build-widget", "--replays", f"{d}/replays", "--out", str(out)])
+            self.assertEqual(sorted(p.name for p in out.iterdir()), [f"kapitel-{n}.html" for n in (1, 2, 3, 4)])
+            for number in (1, 2, 3, 4):
+                path = out / f"kapitel-{number}.html"
+                self.assertLess(path.stat().st_size, 1_000_000)
+                html = path.read_text(encoding="utf-8")
+                data = html.split('<script id="replay-data" type="application/json">', 1)[1].split("</script>", 1)[0]
+                chapter = json.loads(Path(d, "replays", f"kapitel-{number}.json").read_text(encoding="utf-8"))
+                self.assertEqual(json.loads(data), chapter)
+
+    def test_build_widget_defaults_to_the_documented_folders(self):
+        with mock.patch("smart_traffic.cli.write_widgets", return_value=[]) as fake:
+            quiet(["build-widget"])
+        self.assertEqual([Path(p) for p in fake.call_args[0]], [Path("outputs/replays"), Path("docs/widget")])
+
+    def test_build_widget_needs_exported_replays(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, err = fails(["build-widget", "--replays", d, "--out", f"{d}/widget"])
+            self.assertEqual(code, 2)
+            self.assertIn("kapitel-*.json", err)  # the missing input is named, not just any usage error
+            self.assertIn("smart-traffic export-replays", err)
+            self.assertFalse(Path(d, "widget").exists())
+
     def test_simulate_keeps_old_output(self):
         out = io.StringIO()
         with redirect_stdout(out):

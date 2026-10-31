@@ -14,6 +14,7 @@ from smart_traffic.evaluation.compare import evaluate, pick_median_run, summariz
 from smart_traffic.evaluation.plots import plot_fairness, plot_learning_curves, plot_mean_wait
 from smart_traffic.evaluation.seeds import TEST_SEEDS, TRAINING_RUN_SEEDS, VALIDATION_SEEDS
 from smart_traffic.evaluation.tuning import DAY_WEIGHTS, tune_fixed_plan
+from smart_traffic.replay.build import write_widgets
 from smart_traffic.replay.chapters import REPLAY_SECONDS, ExportError, build_chapters
 from smart_traffic.simulation.intersection import Intersection, SimulationConfig
 from smart_traffic.simulation.scenarios import load_scenarios
@@ -177,6 +178,14 @@ def cmd_export_replays(args) -> None:
     print(f"{len(chapters)} Kapitel-Replays in {out} geschrieben")
 
 
+def cmd_build_widget(args) -> None:
+    try:
+        paths = write_widgets(Path(args.replays), Path(args.out))
+    except (FileNotFoundError, ValueError) as error:
+        args.parser.error(str(error))
+    print(f"{len(paths)} Widgets in {args.out} geschrieben: {', '.join(p.name for p in paths)}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="smart-traffic", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True, metavar="befehl")
@@ -231,6 +240,14 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Zielordner für kapitel-1.json bis kapitel-4.json (Standard: %(default)s)")
     export.add_argument("--seconds", type=_positive, default=REPLAY_SECONDS,
                         help="Sekunden je Replay, höchstens die Episodendauer (Standard: %(default)s)")
+
+    widget = add("build-widget", cmd_build_widget,
+                 "Aus den Kapitel-Replays eigenständige HTML-Widgets für Hazu bauen")
+    widget.add_argument("--replays", default="outputs/replays",
+                        help="Ordner mit kapitel-1.json bis kapitel-4.json von `export-replays` "
+                             "(Standard: %(default)s)")
+    widget.add_argument("--out", default="docs/widget",
+                        help="Zielordner für kapitel-1.html bis kapitel-4.html (Standard: %(default)s)")
     return parser
 
 
