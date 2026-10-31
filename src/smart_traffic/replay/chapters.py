@@ -161,7 +161,8 @@ def _build(models: Path, evaluation: Path, seconds: int, sim: SimulationConfig) 
             "seconds": replay_seconds,
             "rules": {"min_green": sim.min_green, "clearance": sim.clearance, "max_green": sim.max_green,
                       "max_wait": sim.max_wait, "startup_loss": sim.startup_loss},
-            "hour": {"tagesplan": table[BASELINE]["mean_wait"], "agent": table[agent_key]["mean_wait"],
+            "hour": {"seconds": scenario.duration,  # the whole episode as evaluate ran it, after any truncation
+                     "tagesplan": table[BASELINE]["mean_wait"], "agent": table[agent_key]["mean_wait"],
                      "improvement": table[agent_key]["improvement"], "wins": table[agent_key]["wins"],
                      "n_seeds": table[agent_key]["n_seeds"], "seed_improvement": improvements[name][seed]},
             "duel": [{"key": "tagesplan", "label": LABELS["tagesplan"],

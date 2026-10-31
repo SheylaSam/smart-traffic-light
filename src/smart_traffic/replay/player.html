@@ -996,7 +996,9 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     const hour = chapter.hour || {};
     const parts = [];
     if (typeof hour.seed_improvement === 'number') {
-      parts.push('Dieser Lauf über die ganze Stunde: ' + fmtChange(-hour.seed_improvement));
+      const whole = hour.seconds === 3600 ? 'die ganze Stunde' : 'die ganze Episode' +
+        (typeof hour.seconds === 'number' ? ' (' + durationText(hour.seconds) + ')' : '');
+      parts.push('Dieser Lauf über ' + whole + ': ' + fmtChange(-hour.seed_improvement));
     }
     if (typeof hour.improvement === 'number') {
       parts.push('Mittel über alle ' + (hour.n_seeds || chapter.n_seeds) + ' Testläufe: ' + fmtChange(-hour.improvement));

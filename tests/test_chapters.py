@@ -153,7 +153,8 @@ class ChapterTests(unittest.TestCase):
             self.assertEqual(set(chapter["scenario"]), {"name", "label"})
             self.assertEqual(chapter["rules"], RULES)
             self.assertEqual(set(chapter["hour"]),
-                             {"tagesplan", "agent", "improvement", "wins", "n_seeds", "seed_improvement"})
+                             {"seconds", "tagesplan", "agent", "improvement", "wins", "n_seeds", "seed_improvement"})
+            self.assertEqual(chapter["hour"]["seconds"], 120)  # the episode evaluate ran, here cut to 120 s
             self.assertEqual([d["key"] for d in chapter["duel"]], ["tagesplan", "agent"])
             self.assertEqual([d["label"] for d in chapter["duel"]],
                              [LABELS["tagesplan"], LABELS["agent"]])
