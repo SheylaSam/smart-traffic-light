@@ -48,7 +48,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
 .chapter-no { font-weight: 400; color: var(--muted); }
 .selection { margin: 0; font-size: var(--fs-small); color: var(--muted); }
 .head-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3em 1.2em; margin-top: 0.25em; }
-.caption { margin: 0; flex: 1 1 24em; max-width: 68em; }
+.caption { margin: 0; flex: 1 1 24em; max-width: 68em; text-wrap: balance; }
 .training-switch { display: flex; align-items: center; gap: 0.5em; font-size: var(--fs-small); color: var(--muted); }
 .training-switch .seg button { height: calc(var(--control) * 0.82); min-width: calc(var(--control) * 0.95); }
 
@@ -63,9 +63,11 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .card { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: calc(var(--gap) * 0.8); }
-.ctl { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.5em;
-  font-size: var(--fs-label); font-weight: 700; line-height: 1.2; text-align: center; }
-.ctl-sub { font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.ctl { margin: 0; display: flex; align-items: center; justify-content: center; gap: 0.5em;
+  font-size: var(--fs-label); font-weight: 700; line-height: 1.2; }
+.ctl .swatch { flex: none; }
+.ctl-text { min-width: 0; text-align: left; text-wrap: balance; }
+.ctl-sub { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
 .canvas-box { position: relative; flex: 1 1 0; min-height: 60px; margin: calc(var(--gap) * 0.6) 0 calc(var(--gap) * 0.5); }
 .canvas-box canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border-radius: 6px; }
 .counter { display: grid; justify-items: center; text-align: center; }
@@ -186,7 +188,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   .duel { grid-template-columns: minmax(0, 1fr); }
   .card { display: grid; grid-template-columns: 40vw minmax(0, 1fr); grid-template-areas: "canvas name" "canvas counter";
     align-content: center; column-gap: var(--gap); }
-  .card .ctl { grid-area: name; justify-content: flex-start; text-align: left; }
+  .card .ctl { grid-area: name; justify-content: flex-start; }
   .card .canvas-box { grid-area: canvas; width: 40vw; height: 40vw; flex: none; margin: 0; }
   .card .counter { grid-area: counter; justify-items: start; text-align: left; margin-top: 0.4em; }
   .diff { display: flex; align-items: center; justify-content: center; gap: 0.6em; }
@@ -225,7 +227,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   <main class="stage" id="stage">
     <section class="duel" id="duel" aria-label="Duell: dieselben Autos an beiden Kreuzungen">
       <article class="card" id="card-0">
-        <h2 class="ctl"><span class="swatch swatch-fixed" aria-hidden="true"></span><span id="name-0"></span></h2>
+        <h2 class="ctl" id="ctl-0"><span class="swatch swatch-fixed" aria-hidden="true"></span><span class="ctl-text"><span id="name-0"></span></span></h2>
         <div class="canvas-box" id="box-0"><canvas id="crossing-0" role="img" aria-label="Kreuzung"></canvas></div>
         <div class="counter">
           <span class="counter-label">Wartezeit bisher</span>
@@ -244,7 +246,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       </div>
 
       <article class="card" id="card-1">
-        <h2 class="ctl"><span class="swatch" aria-hidden="true"></span><span id="name-1"></span><span class="ctl-sub" id="name-sub" hidden></span></h2>
+        <h2 class="ctl" id="ctl-1"><span class="swatch" aria-hidden="true"></span><span class="ctl-text"><span id="name-1"></span><span class="ctl-sub" id="name-sub" hidden></span></span></h2>
         <div class="canvas-box" id="box-1"><canvas id="crossing-1" role="img" aria-label="Kreuzung"></canvas></div>
         <div class="counter">
           <span class="counter-label">Wartezeit bisher</span>
@@ -1070,7 +1072,15 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     state.dirty = true;
   }
 
+  function equalizeHeadings() {
+    const heads = [$('ctl-0'), $('ctl-1')];
+    heads.forEach(head => { head.style.minHeight = ''; });
+    const tallest = Math.max(...heads.map(head => head.getBoundingClientRect().height));
+    if (tallest > 0) heads.forEach(head => { head.style.minHeight = tallest + 'px'; });
+  }
+
   function resize() {
+    equalizeHeadings();
     chartFontSize = parseFloat(getComputedStyle($('side')).fontSize) || 11;
     const boxes = [$('box-0'), $('box-1')].map(box => box.getBoundingClientRect());
     const S = Math.floor(Math.min(...boxes.map(b => Math.min(b.width, b.height))));
@@ -1117,13 +1127,13 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     }
     showStage();
     lastSecond = -1;
-    drawCurve();
+    resize();   // the stage label may change the heading height; also redraws the learning curve
     restart();
   }
   function showStage() {
     const sub = $('name-sub');
     sub.hidden = !checkpoints.length;
-    setText(sub, checkpoints.length ? '· ' + agent.episodes + ' Episoden' : '');
+    setText(sub, checkpoints.length ? 'nach ' + agent.episodes + ' Episoden Training' : '');
   }
 
   function buildControls() {
@@ -1179,7 +1189,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   function fillTexts() {
     setText($('chapter-no'), 'Kapitel ' + chapter.chapter);
     setText($('chapter-title'), chapter.title || '');
-    setText($('caption'), chapter.caption || '');
+    setText($('caption'), (chapter.caption || '').replace(/ (\S+)$/, NBSP + '$1'));
     setText($('selection'), chapter.selection || '');
     setText($('name-0'), chapter.duel[0].label || 'Feste Ampel');
     setText($('name-1'), chapter.duel[1].label || 'Lernende Ampel');
