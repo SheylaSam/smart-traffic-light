@@ -1,0 +1,22 @@
+{
+  "runs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "episodes": 500,
+  "checkpoints": [
+    0,
+    50,
+    500
+  ],
+  "episode_seconds": null,
+  "eval_scenario": "rushhour_ns",
+  "eval_seeds": [
+    1000,
+    1001,
+    1002
+  ]
+}
