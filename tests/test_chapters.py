@@ -54,7 +54,7 @@ class ChapterTests(unittest.TestCase):
         self.assertEqual(CHAPTERS[0]["caption"], "Gleichmässiger Verkehr aus allen Richtungen. Schon hier gibt die "
                                                   "feste Ampel immer wieder Grün, obwohl drüben niemand kommt.")
         self.assertEqual(CHAPTERS[1]["caption"], "Nord–Süd ist voll. Achte auf „Grün für niemanden“: Die feste Ampel "
-                                                  "gibt der leeren Querstrasse Grün, die lernende nicht.")
+                                                  "gibt der leeren Querstrasse oft Grün, die lernende viel seltener.")
         self.assertEqual(CHAPTERS[2]["caption"], "Derselbe Rushhour-Verkehr – die lernende Ampel nach 0, 50 und 500 "
                                                   "Trainingsepisoden.")
         self.assertEqual(CHAPTERS[3]["caption"], "Wer zahlt den Preis? Längste Wartezeit je Richtung und das "

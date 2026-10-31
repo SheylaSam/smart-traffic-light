@@ -137,7 +137,7 @@ git commit -m "Record episodes second by second for replays"
     - `REPLAY_SECONDS = 900`
     - `CHAPTERS` (Tupel aus Dicts mit `number`, `title`, `caption`, `scenario`), wörtlich:
       1. `"Normaler Verkehr"`, `"Gleichmässiger Verkehr aus allen Richtungen. Schon hier gibt die feste Ampel immer wieder Grün, obwohl drüben niemand kommt."`, `"normal"`
-      2. `"Rushhour"`, `"Nord–Süd ist voll. Achte auf „Grün für niemanden“: Die feste Ampel gibt der leeren Querstrasse Grün, die lernende nicht."`, `"rushhour_ns"`
+      2. `"Rushhour"`, `"Nord–Süd ist voll. Achte auf „Grün für niemanden“: Die feste Ampel gibt der leeren Querstrasse oft Grün, die lernende viel seltener."`, `"rushhour_ns"`
       3. `"Die Ampel lernt"`, `"Derselbe Rushhour-Verkehr – die lernende Ampel nach 0, 50 und 500 Trainingsepisoden."`, `"rushhour_ns"`
       4. `"Fairness & Ergebnis"`, `"Wer zahlt den Preis? Längste Wartezeit je Richtung und das Ergebnis über alle Testläufe."`, `"rushhour_ns"`
     - `LABELS = {"tagesplan": "Feste Ampel (Tagesplan)", "bester_plan": "Bester fester Plan (je Szenario)", "faustregel": "Faustregel (verkehrsabhängig)", "agent": "Lernende Ampel"}`

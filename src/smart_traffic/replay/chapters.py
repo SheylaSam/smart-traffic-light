@@ -23,7 +23,7 @@ CHAPTERS = (
      "scenario": "normal"},
     {"number": 2, "title": "Rushhour",
      "caption": "Nord–Süd ist voll. Achte auf „Grün für niemanden“: Die feste Ampel gibt der leeren Querstrasse "
-                "Grün, die lernende nicht.",
+                "oft Grün, die lernende viel seltener.",
      "scenario": "rushhour_ns"},
     {"number": 3, "title": "Die Ampel lernt",
      "caption": "Derselbe Rushhour-Verkehr – die lernende Ampel nach 0, 50 und 500 Trainingsepisoden.",

@@ -56,15 +56,16 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
 .stage { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); }
 .app.with-side .stage { grid-template-columns: minmax(0, 1fr) var(--side); }
 .app.side-training { --side: 34%; }
-.app.side-results { --side: 48%; }
+.app.side-results { --side: 50%; }
 .app.details-open { --side: 38%; }
 
 .duel { position: relative; min-height: 0; display: grid; gap: var(--gap);
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
 .card { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: stretch;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: calc(var(--gap) * 0.8); }
-.ctl { margin: 0; display: flex; align-items: center; justify-content: center; gap: 0.5em;
+.ctl { margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.5em;
   font-size: var(--fs-label); font-weight: 700; line-height: 1.2; text-align: center; }
+.ctl-sub { font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
 .canvas-box { position: relative; flex: 1 1 0; min-height: 60px; margin: calc(var(--gap) * 0.6) 0 calc(var(--gap) * 0.5); }
 .canvas-box canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border-radius: 6px; }
 .counter { display: grid; justify-items: center; text-align: center; }
@@ -97,9 +98,9 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: calc(var(--gap) * 0.8); }
 .panel-title { margin: 0; font-size: var(--fs-small); font-weight: 700; }
 .panel-sub { font-weight: 400; color: var(--muted); }
-.block { display: flex; flex-direction: column; gap: 0.3em; min-height: 0; }
+.block { display: flex; flex-direction: column; gap: 0.3em; }
 .block-grow { flex: 1 1 0; }
-.chart-box { position: relative; flex: 1 1 0; min-height: 64px; }
+.chart-box { position: relative; flex: 1 1 0; min-height: 72px; }
 .chart-box canvas { position: absolute; left: 0; top: 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 0.2em 1em; color: var(--muted); }
 .chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.2em 1em; }
@@ -110,38 +111,40 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
 
 .results { width: 100%; border-collapse: collapse; font-size: 0.95em; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .results caption { text-align: left; font-weight: 700; font-size: calc(1em / 0.95); padding-bottom: 0.45em; }
+.results th { hyphens: auto; }
 .results thead th { font-weight: 700; color: var(--muted); text-align: right; vertical-align: bottom;
-  padding: 0.15em 0.3em; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+  padding: 0.15em 0.3em; border-bottom: 1px solid var(--border); }
 .results thead th:first-child { text-align: left; }
 .results thead th.group { text-align: center; }
-.results tbody th { font-weight: 400; text-align: left; overflow-wrap: anywhere; }
+.results tbody th { font-weight: 400; text-align: left; white-space: nowrap; }
 .results tbody th, .results td { padding: 0.32em 0.3em; border-bottom: 1px solid var(--border); }
 .results td { text-align: right; white-space: nowrap; }
 .results tr.is-agent > * { background: var(--primary-soft); font-weight: 700; }
 .results tr.is-agent > th { box-shadow: inset 3px 0 0 var(--primary); padding-left: 0.5em; }
+.results-note { margin: 0; font-size: 0.95em; color: var(--muted); }
 
 .bars-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6em; flex-wrap: wrap; }
 .guard-key { display: inline-flex; align-items: center; gap: 0.35em; color: var(--muted); }
 .guard-key i { display: inline-block; height: 0.95em; border-left: 2px dashed var(--text); }
-.bars-grid { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 2.8em; align-items: center; gap: 0.2em 0.55em; }
+.bars-grid { display: grid; grid-template-columns: auto auto minmax(0, 1fr) 2.8em; align-items: center; gap: 0.1em 0.55em;
+  line-height: 1.25; }
 .bars-axis { grid-row: span 2; font-weight: 700; }
 .bars-name { color: var(--muted); white-space: nowrap; }
-.bars-track { position: relative; height: 0.95em; background: #f1f3f5; border-radius: 3px; }
+.bars-track { position: relative; height: 0.8em; background: #f1f3f5; border-radius: 3px; }
 .bars-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; }
 .bars-fill.is-fixed { background: repeating-linear-gradient(135deg, #7d848d 0 3px, #c9ced4 3px 6px); }
 .bars-fill.is-agent { background: var(--primary); }
 .bars-guard { position: absolute; top: -2px; bottom: -2px; border-left: 2px dashed var(--text); }
 .bars-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+.q-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 0.8em; }
+.q-choice { color: var(--primary); font-weight: 700; }
 .q-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; }
-.q-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 0 0.4em;
-  border: 1px solid var(--border); border-radius: var(--radius-input); padding: 0.3em 0.55em; }
+.q-tile { display: flex; justify-content: space-between; align-items: baseline; gap: 0.4em; white-space: nowrap;
+  border: 1px solid var(--border); border-radius: var(--radius-input); padding: 0.2em 0.55em; }
 .q-name { font-weight: 700; }
 .q-value { font-variant-numeric: tabular-nums; }
-.q-tag { grid-column: 1 / -1; font-size: 0.9em; color: var(--primary); font-weight: 700; visibility: hidden; }
 .q-tile.is-chosen { border-color: var(--primary); box-shadow: inset 3px 0 0 var(--primary); background: var(--primary-soft); }
-.q-tile.is-chosen .q-tag { visibility: visible; }
-.q-note { margin: 0; color: var(--muted); }
 
 /* Control bar */
 .bar { display: flex; align-items: center; gap: calc(var(--gap) * 0.8); background: var(--card); border: 1px solid var(--border);
@@ -167,6 +170,14 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
 .btn-text[aria-expanded="true"] { background: var(--primary-soft); }
 
 .empty { align-self: center; justify-self: center; max-width: 32em; text-align: center; color: var(--muted); }
+
+@media (min-width: 500px) {
+  .app.compact-duel .duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .app.compact-duel #card-0 { grid-area: 1 / 1; }
+  .app.compact-duel #card-1 { grid-area: 1 / 2; }
+  .app.compact-duel .diff { grid-area: 2 / 1 / 3 / 3; display: flex; align-items: center; justify-content: center; gap: 0.7em; }
+  .app.compact-duel .diff-text { justify-items: start; text-align: left; max-width: none; }
+}
 
 /* Portrait and narrow embeds: crossings stack, everything stays reachable, touch targets 48 px */
 @media (max-width: 499px) {
@@ -233,7 +244,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       </div>
 
       <article class="card" id="card-1">
-        <h2 class="ctl"><span class="swatch" aria-hidden="true"></span><span id="name-1"></span></h2>
+        <h2 class="ctl"><span class="swatch" aria-hidden="true"></span><span id="name-1"></span><span class="ctl-sub" id="name-sub" hidden></span></h2>
         <div class="canvas-box" id="box-1"><canvas id="crossing-1" role="img" aria-label="Kreuzung"></canvas></div>
         <div class="counter">
           <span class="counter-label">Wartezeit bisher</span>
@@ -261,6 +272,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
 
       <section class="panel" id="results" hidden>
         <table class="results" id="results-table"></table>
+        <p class="results-note">Bester Plan: je Szenario eingestellt · Faustregel: verkehrsabhängig</p>
         <div class="block" id="results-bars"></div>
       </section>
 
@@ -276,13 +288,15 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
           <div class="chart-box" id="wait-box"><canvas id="wait-chart" role="img" aria-label="Verlauf der Wartezeit"></canvas></div>
         </div>
         <div class="block" id="details-bars"></div>
-        <div class="block" id="q-block">
-          <h3 class="panel-title">Was denkt die Ampel? <span class="panel-sub">(lernende Ampel, diese Sekunde)</span></h3>
-          <div class="q-tiles">
-            <div class="q-tile" id="q-0"><span class="q-name">Halten</span><span class="q-value" id="q-value-0">–</span><span class="q-tag">gewählt</span></div>
-            <div class="q-tile" id="q-1"><span class="q-name">Wechseln</span><span class="q-value" id="q-value-1">–</span><span class="q-tag">gewählt</span></div>
+        <div class="block" id="q-block" title="Q-Werte der lernenden Ampel in dieser Sekunde: erwartete künftige Wartezeit, negativ gezählt. Der höhere Wert gewinnt.">
+          <div class="q-head">
+            <h3 class="panel-title">Was denkt die Ampel?</h3>
+            <span class="q-choice" id="q-choice"></span>
           </div>
-          <p class="q-note" id="q-note"></p>
+          <div class="q-tiles">
+            <div class="q-tile" id="q-0"><span class="q-name">Q(halten)</span><span class="q-value" id="q-value-0">–</span></div>
+            <div class="q-tile" id="q-1"><span class="q-name">Q(wechseln)</span><span class="q-value" id="q-value-1">–</span></div>
+          </div>
         </div>
       </section>
     </aside>
@@ -323,21 +337,24 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   const COMPARE_FROM = 60;      // seconds before the percentage means anything
   const VISIBLE_CARS = 8;       // per approach; more are shown as "+N"
   const SEEK_STEP = 10;
-  const IDLE_HOLD_MS = 450;     // keep "Grün für niemanden" readable at 16x
+  const BADGE_FADE_S = 0.2;     // "Grün für niemanden" fades out over this many real seconds
   // Waiting vehicles travel in these directions (screen coordinates, y down); right-hand traffic.
   const LANES = [
     {name: 'Nord', dx: 0, dy: 1}, {name: 'Süd', dx: 0, dy: -1},
     {name: 'Ost', dx: -1, dy: 0}, {name: 'West', dx: 1, dy: 0}
   ];
   const AXIS_NAMES = ['Nord/Süd', 'Ost/West'];
+  const ACTIONS = ['halten', 'wechseln'];
   const SIGNAL_TEXT = ['Grün Nord/Süd', 'Grün Ost/West', 'Gelb Nord/Süd', 'Gelb Ost/West', 'Alle Rot'];
+  const TABLE_NAMES = {tagesplan: 'Feste Ampel', bester_plan: 'Bester Plan', faustregel: 'Faustregel',
+    agent: 'Lernende Ampel'};
   const MINUS = '\u2212';
   const NBSP = '\u00a0';
   const $ = id => document.getElementById(id);
 
-  /* ---------- formatting (Swiss: apostrophe for thousands, comma for decimals) ---------- */
+  /* ---------- formatting: decimal comma, narrow no-break space for thousands ("10 000", "-263,7") ---------- */
   function fmtInt(x) {
-    const s = String(Math.round(Math.abs(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u2019');
+    const s = String(Math.round(Math.abs(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
     return (Math.round(x) < 0 ? MINUS : '') + s;
   }
   function fmtDec(x, digits) {
@@ -354,10 +371,10 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     const s = Math.max(0, Math.floor(seconds));
     return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
   }
-  function durationText(seconds) {
-    if (seconds < 60) return seconds + ' Sekunden';
-    if (seconds % 60) return clock(seconds) + ' Minuten';
-    return seconds === 60 ? '1 Minute' : seconds / 60 + ' Minuten';
+  function durationText(seconds) {  // 900 -> "15 Minuten", 90 -> "1,5 Minuten", 100 -> "100 Sekunden"
+    if (seconds === 60) return '1 Minute';
+    if (seconds >= 60 && seconds % 30 === 0) return fmtDec(seconds / 60, seconds % 60 ? 1 : 0) + ' Minuten';
+    return seconds + ' Sekunden';
   }
   function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
 
@@ -419,7 +436,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   let total = Math.min(fixed.n, agent.run.n);    // seconds in the window
   let barScale = 1;
   let lastSecond = -1;
-  const effects = [{alpha: 0, seen: -Infinity, axis: 0}, {alpha: 0, seen: -Infinity, axis: 0}];
+  const effects = [{alpha: 0}, {alpha: 0}];
   const sizes = new Map();
   const bars = {};
   let chartFontSize = 11;   // px, the side panel's small text; read on resize
@@ -607,9 +624,9 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     ctx.restore();
   }
 
-  function drawIdleTint(ctx, g, fx) {
-    ctx.fillStyle = 'rgba(' + COLOR.idle + ', ' + (0.2 * fx.alpha).toFixed(3) + ')';
-    if (fx.axis === 0) ctx.fillRect(g.c - g.r, 0, 2 * g.r, g.S);
+  function drawIdleTint(ctx, g, axis) {
+    ctx.fillStyle = 'rgba(' + COLOR.idle + ', 0.2)';
+    if (axis === 0) ctx.fillRect(g.c - g.r, 0, 2 * g.r, g.S);
     else ctx.fillRect(0, g.c - g.r, g.S, 2 * g.r);
   }
 
@@ -640,7 +657,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     const r = run.replay;
     const {k, f} = position(run);
     drawGround(ctx, g);
-    if (fx.alpha > 0.01) drawIdleTint(ctx, g, fx);
+    if (run.idle[k]) drawIdleTint(ctx, g, r.signal[k]);
     const overflow = [0, 1, 2, 3].map(lane => drawLane(ctx, g, r, lane, k, f));
     for (let lane = 0; lane < 4; lane++) if ((r.departures[k] >> lane) & 1) drawDeparture(ctx, g, lane, f);
     for (let lane = 0; lane < 4; lane++) drawSignal(ctx, g, lane, laneColor(r.signal[k], lane));
@@ -656,15 +673,11 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       (run.idle[k] ? ' Grün für niemanden.' : '');
   }
 
-  function stepEffects(now, dt) {  // fade "Grün für niemanden" in and out; true while something changes
+  function stepEffects(dt) {  // the badge shows during idle seconds, then fades out briefly; true while it changes
     let changing = false;
     runs().forEach((run, i) => {
       const fx = effects[i];
-      const {k} = position(run);
-      if (run.idle[k]) { fx.seen = now; fx.axis = run.replay.signal[k]; }
-      const target = now - fx.seen < IDLE_HOLD_MS ? 1 : 0;
-      const next = fx.alpha + (target - fx.alpha) * Math.min(1, dt * 10);
-      const alpha = Math.abs(next - target) < 0.02 ? target : next;
+      const alpha = run.idle[position(run).k] ? 1 : Math.max(0, fx.alpha - dt / BADGE_FADE_S);
       if (alpha !== fx.alpha) changing = true;
       fx.alpha = alpha;
     });
@@ -684,15 +697,28 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       ctx.fillText(format(v), plot.x0 - 6, y);
     }
   }
-  function xLabels(ctx, plot, ticks, xOf, fs, format) {
+  function xLabels(ctx, plot, values, xOf, format) {  // the last label always shows; others only with room
     ctx.fillStyle = COLOR.muted;
     ctx.textBaseline = 'top';
-    ticks.values.forEach((v, i) => {
-      const last = i === ticks.values.length - 1;
-      ctx.textAlign = i === 0 ? 'left' : last ? 'right' : 'center';
-      ctx.fillText(format(v, last), xOf(v), plot.y1 + 4);
+    const n = values.length;
+    const labels = values.map((v, i) => {
+      const text = format(v, i === n - 1);
+      const width = ctx.measureText(text).width;
+      const align = i === 0 ? 'left' : i === n - 1 ? 'right' : 'center';
+      const x = xOf(v);
+      const left = align === 'left' ? x : align === 'right' ? x - width : x - width / 2;
+      return {text, x, align, left, right: left + width};
+    });
+    let edge = -Infinity;
+    labels.forEach((label, i) => {
+      const last = i === n - 1;
+      if (!last && (label.left < edge + 8 || label.right > labels[n - 1].left - 8)) return;
+      ctx.textAlign = label.align;
+      ctx.fillText(label.text, label.x, plot.y1 + 4);
+      edge = label.right;
     });
   }
+  function tickCount(height) { return height < 110 ? 1 : height < 170 ? 2 : 3; }  // fewer grid lines when small
   function plotArea(ctx, w, h, fs, labels) {
     const labelWidth = Math.max(...labels.map(text => ctx.measureText(text).width));
     return {x0: labelWidth + 8, x1: w - 6, y0: fs * 0.7, y1: h - fs - 8};
@@ -705,14 +731,14 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     const {w, h} = sizes.get(canvas);
     const fs = chartFontSize;
     ctx.font = fs + 'px ' + FONT;
-    const ticks = niceTicks(Math.max(1, fixed.wait[total], agent.run.wait[total]), 3);
+    const ticks = niceTicks(Math.max(1, fixed.wait[total], agent.run.wait[total]), tickCount(h));
     const plot = plotArea(ctx, w, h, fs, ticks.values.map(fmtInt));
     const xOf = s => plot.x0 + (plot.x1 - plot.x0) * s / total;
     const yOf = v => plot.y1 - (plot.y1 - plot.y0) * v / ticks.top;
     yGrid(ctx, plot, ticks, yOf, fs, fmtInt);
     const minutes = niceTicks(total / 60, 3);
-    const xTicks = {values: minutes.values.filter(m => m * 60 <= total + 1e-6)};
-    xLabels(ctx, plot, xTicks, m => xOf(m * 60), fs, (m, last) => fmtDec(m, m % 1 ? 1 : 0) + (last ? ' min' : ''));
+    xLabels(ctx, plot, minutes.values.filter(m => m * 60 <= total + 1e-6), m => xOf(m * 60),
+      (m, last) => fmtDec(m, m % 1 ? 1 : 0) + (last ? ' min' : ''));
     const done = completed();
     const series = (run, dashed, color, width) => {
       ctx.beginPath();
@@ -762,14 +788,12 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     ctx.font = fs + 'px ' + FONT;
     const xs = curve.episodes;
     const xMax = Math.max(1, xs[xs.length - 1]);
-    const ticks = niceTicks(Math.max(...curve.max, curve.baseline || 0), 3);
+    const ticks = niceTicks(Math.max(...curve.max, curve.baseline || 0), tickCount(h));
     const plot = plotArea(ctx, w, h, fs, ticks.values.map(fmtInt));
     const xOf = e => plot.x0 + (plot.x1 - plot.x0) * e / xMax;
     const yOf = v => plot.y1 - (plot.y1 - plot.y0) * v / ticks.top;
     yGrid(ctx, plot, ticks, yOf, fs, fmtInt);
-    const xTicks = niceTicks(xMax, 5);
-    xLabels(ctx, plot, {values: xTicks.values.filter(v => v <= xMax)}, xOf, fs,
-      (v, last) => fmtInt(v) + (last ? ' Episoden' : ''));
+    xLabels(ctx, plot, niceTicks(xMax, 5).values.filter(v => v <= xMax), xOf, v => fmtInt(v));
     ctx.fillStyle = COLOR.band;
     ctx.beginPath();
     xs.forEach((e, i) => (i ? ctx.lineTo(xOf(e), yOf(curve.max[i])) : ctx.moveTo(xOf(e), yOf(curve.max[i]))));
@@ -825,13 +849,13 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     head.className = 'bars-head';
     const title = document.createElement('h3');
     title.className = 'panel-title';
-    title.innerHTML = 'Längste Wartezeit bisher <span class="panel-sub">(dieser Lauf)</span>';
+    title.textContent = 'Längste Wartezeit bisher';
     head.appendChild(title);
     if (rules.max_wait) {
       const key = document.createElement('span');
       key.className = 'guard-key';
       key.innerHTML = '<i aria-hidden="true"></i>';
-      key.appendChild(document.createTextNode('Schutz greift ab ' + rules.max_wait + ' s'));
+      key.appendChild(document.createTextNode('Schutz ab ' + rules.max_wait + NBSP + 's'));
       head.appendChild(key);
     }
     const grid = document.createElement('div');
@@ -891,18 +915,18 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     const head = document.createElement('thead');
     head.innerHTML =
       '<tr><th rowspan="2" scope="col">Steuerung</th><th rowspan="2" scope="col">Ø Warte\u00adzeit</th>' +
-      '<th rowspan="2" scope="col">Verbes\u00adserung</th><th rowspan="2" scope="col">Besser in</th>' +
+      '<th rowspan="2" scope="col">Warte\u00adzeit ggü. Tages\u00adplan</th><th rowspan="2" scope="col">Besser in</th>' +
       '<th colspan="2" scope="colgroup" class="group">Längste Wartezeit</th>' +
-      '<th rowspan="2" scope="col">Schutz-Ein\u00adgriffe</th></tr>' +
+      '<th rowspan="2" scope="col">Schutz-Ein\u00adgriffe Ø je Lauf</th></tr>' +
       '<tr><th scope="col">Nord/\u200bSüd</th><th scope="col">Ost/\u200bWest</th></tr>';
     const body = document.createElement('tbody');
     for (const row of rows) {
       const base = row.key === 'tagesplan';
       const guard = row.guard_interventions;
       const cells = [
-        row.label,
+        TABLE_NAMES[row.key] || row.label,
         fmtDec(row.mean_wait, 1) + NBSP + 's',
-        base ? '–' : fmtDec(100 * row.improvement, 1) + NBSP + '%',
+        base ? '–' : fmtChange(-row.improvement, 1),
         base ? '–' : row.wins + ' von ' + row.n_seeds,
         row.max_wait_ns + NBSP + 's',
         row.max_wait_ow + NBSP + 's',
@@ -912,7 +936,11 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       if (row.key === 'agent') tr.className = 'is-agent';
       cells.forEach((text, i) => {
         const cell = document.createElement(i ? 'td' : 'th');
-        if (!i) cell.scope = 'row';
+        if (!i) {
+          cell.scope = 'row';
+          cell.title = row.label;
+          cell.setAttribute('aria-label', row.label);
+        }
         cell.textContent = text;
         tr.appendChild(cell);
       });
@@ -952,7 +980,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     const change = waitAt(agent.run) / tagesplan - 1;
     setText(valueEl, fmtChange(change));
     valueEl.className = 'diff-value' + (change > 0 ? ' is-worse' : '');
-    setText($('diff-label'), change > 0 ? 'mehr Wartezeit' : 'weniger Wartezeit');
+    setText($('diff-label'), 'Wartezeit');
   }
 
   function updateEnd() {
@@ -961,13 +989,19 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     if (!atEnd) { end.hidden = true; return; }
     const base = fixed.wait[total];
     const change = base > 0 ? agent.run.wait[total] / base - 1 : 0;
-    setText($('end-window'), 'Nach ' + durationText(total) + ': ' + fmtChange(change) + ' Wartezeit');
-    const hour = chapter.hour;
-    let text = '';
-    if (hour && typeof hour.improvement === 'number') {
-      const other = agent.episodes !== trained.episodes ? ' nach ' + trained.episodes + ' Episoden Training' : '';
-      text = 'Über die ganze Stunde' + other + ': ' + fmtChange(-hour.improvement) +
-        ' (typischer Lauf, Median aus ' + (chapter.n_seeds || hour.n_seeds) + ' Testläufen)';
+    const stage = checkpoints.length ? ' (nach ' + agent.episodes + ' Episoden Training)' : '';
+    setText($('end-window'), 'Nach ' + durationText(total) + ': ' + fmtChange(change) + ' Wartezeit' + stage);
+    const hour = chapter.hour || {};
+    const parts = [];
+    if (typeof hour.seed_improvement === 'number') {
+      parts.push('Dieser Lauf über die ganze Stunde: ' + fmtChange(-hour.seed_improvement));
+    }
+    if (typeof hour.improvement === 'number') {
+      parts.push('Mittel über alle ' + (hour.n_seeds || chapter.n_seeds) + ' Testläufe: ' + fmtChange(-hour.improvement));
+    }
+    let text = parts.join(' · ');
+    if (text && agent.episodes !== trained.episodes) {  // the hour numbers belong to the fully trained agent
+      text = 'Fertig trainiert (' + trained.episodes + ' Episoden), ' + text[0].toLowerCase() + text.slice(1);
     }
     setText($('end-hour'), text);
     end.hidden = false;
@@ -985,14 +1019,14 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     if (!r.q) return;
     const {k} = position(agent.run);
     const values = r.q[k];
-    const action = r.action ? r.action[k] : (values[1] > values[0] ? 1 : 0);
+    const action = r.action ? r.action[k] : null;
+    const digits = fmtDec(values[0], 1) === fmtDec(values[1], 1) && values[0] !== values[1] ? 2 : 1;
     [0, 1].forEach(a => {
-      setText($('q-value-' + a), fmtDec(values[a], 1));
+      setText($('q-value-' + a), fmtDec(values[a], digits));
       $('q-' + a).classList.toggle('is-chosen', action === a);
     });
-    setText($('q-note'), values[0] === values[1]
-      ? 'Gleichstand: Ohne Erfahrung wählt die Ampel zufällig.'
-      : 'Q-Wert: erwartete künftige Wartezeit, negativ gezählt. Der höhere Wert gewinnt.');
+    const name = action === null ? '' : ACTIONS[action];
+    setText($('q-choice'), !name ? '' : values[0] === values[1] ? 'Zufall: ' + name : 'gewählt: ' + name);
   }
 
   function updatePanels() {
@@ -1029,6 +1063,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     app.classList.toggle('side-training', extra === 'training');
     app.classList.toggle('side-results', extra === 'results');
     app.classList.toggle('details-open', state.details);
+    app.classList.toggle('compact-duel', extra === 'results' && !state.details);
     const toggle = $('details-toggle');
     toggle.setAttribute('aria-expanded', String(state.details));
     toggle.textContent = state.details ? 'Details ausblenden' : 'Details einblenden';
@@ -1064,7 +1099,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   }
   function restart() {
     seek(0);
-    effects.forEach(fx => { fx.alpha = 0; fx.seen = -Infinity; });
+    effects.forEach(fx => { fx.alpha = 0; });
     setPlaying(true);
   }
   function setSpeed(speed) {
@@ -1080,8 +1115,15 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     for (const button of $('switch-buttons').children) {
       button.setAttribute('aria-pressed', String(Number(button.dataset.index) === index));
     }
+    showStage();
+    lastSecond = -1;
     drawCurve();
     restart();
+  }
+  function showStage() {
+    const sub = $('name-sub');
+    sub.hidden = !checkpoints.length;
+    setText(sub, checkpoints.length ? '· ' + agent.episodes + ' Episoden' : '');
   }
 
   function buildControls() {
@@ -1115,7 +1157,10 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     slider.max = String(total);
     slider.addEventListener('input', () => seek(Number(slider.value)));
     slider.addEventListener('pointerdown', () => { state.scrubbing = true; });
-    window.addEventListener('pointerup', () => { state.scrubbing = false; });
+    const release = () => { state.scrubbing = false; };
+    window.addEventListener('pointerup', release);
+    window.addEventListener('pointercancel', release);
+    slider.addEventListener('change', release);
     document.addEventListener('keydown', event => {
       if (event.key === ' ' || event.code === 'Space') {
         event.preventDefault();          // space always means play/pause, also on a focused button
@@ -1138,6 +1183,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     setText($('selection'), chapter.selection || '');
     setText($('name-0'), chapter.duel[0].label || 'Feste Ampel');
     setText($('name-1'), chapter.duel[1].label || 'Lernende Ampel');
+    showStage();
     document.title = 'Kapitel ' + chapter.chapter + ' · ' + (chapter.title || 'Lernende Ampel');
   }
 
@@ -1153,7 +1199,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       if (state.t >= total) setPlaying(false);
     }
     const moved = state.dirty || state.t !== drawnT;
-    const fading = stepEffects(now, dt);
+    const fading = stepEffects(dt);
     if (moved || fading) drawCrossings();
     if (moved) {
       updatePanels();
