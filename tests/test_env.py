@@ -1,6 +1,7 @@
 import random
 import unittest
 
+from smart_traffic.agents.actuated import GapOutAgent
 from smart_traffic.agents.fixed_time import FixedTimeAgent
 from smart_traffic.simulation.env import TrafficEnv
 from smart_traffic.simulation.intersection import SimulationConfig
@@ -56,16 +57,29 @@ class EnvTests(unittest.TestCase):
         self.assertEqual(env.intersection.elapsed, 0)
 
     def test_arrivals_identical_across_controllers_with_phases(self):
-        scenario = load_scenarios()["rushhour_ns"].jittered(random.Random(4)).truncated(600)
-        hold, switch, fixed = (TrafficEnv(scenario) for _ in range(3))
-        for e in (hold, switch, fixed):
-            e.reset(1000)
-        agent = FixedTimeAgent(16)
-        for _ in range(600):
-            hold.step(0); switch.step(1)
-            fixed.step(agent.act(fixed.intersection.observe()))
-            self.assertEqual(hold.intersection.arrived, switch.intersection.arrived)
-            self.assertEqual(hold.intersection.arrived, fixed.intersection.arrived)
+        three_phases = Scenario("drei", "Drei Phasen", 600, (
+            (200, (0.33, 0.33, 0.09, 0.09)), (400, (0.09, 0.09, 0.33, 0.33)), (600, (0.13,) * 4)))
+        scenario = three_phases.jittered(random.Random(4))
+        controllers = {"halten": lambda obs: 0, "wechseln": lambda obs: 1,
+                       "tagesplan": FixedTimeAgent(15).act, "faustregel": GapOutAgent().act}
+        envs = {name: TrafficEnv(scenario) for name in controllers}
+        observations = {name: env.reset(1000)[0] for name, env in envs.items()}
+        history = []
+        for second in range(600):
+            arrived = {}
+            for name, env in envs.items():
+                observations[name], *_ = env.step(controllers[name](observations[name]))
+                world = env.intersection  # per approach: whoever arrived has either left or still queues
+                arrived[name] = tuple(d + q for d, q in zip(world.lane_departed, world.queues))
+            self.assertEqual(len(set(arrived.values())), 1, f"Sekunde {second}: {arrived}")
+            history.append(arrived["halten"])
+        self.assertEqual(len({env.intersection.departed for env in envs.values()}), 4)  # controllers did differ
+        bounds = [(0, 0, 0, 0), history[199], history[399], history[599]]
+        north_heavy, east_heavy, even = (tuple(b - a for a, b in zip(start, end))
+                                         for start, end in zip(bounds, bounds[1:]))
+        self.assertGreater(north_heavy[0] + north_heavy[1], 2 * (north_heavy[2] + north_heavy[3]))  # phases act
+        self.assertGreater(east_heavy[2] + east_heavy[3], 2 * (east_heavy[0] + east_heavy[1]))
+        self.assertLess(sum(even), sum(north_heavy))
 
 
 if __name__ == "__main__":
