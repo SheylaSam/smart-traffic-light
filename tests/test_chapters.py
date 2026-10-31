@@ -7,19 +7,25 @@ import tempfile
 import unittest
 from unittest import mock
 
+from smart_traffic.agents.fixed_time import FixedTimeAgent
+from smart_traffic.agents.learned import LearnedController
 from smart_traffic.agents.q_learning import QLearningAgent
 from smart_traffic.cli import main
 from smart_traffic.evaluation.compare import pick_median_run
-from smart_traffic.replay.chapters import CHAPTERS, LABELS, REPLAY_SECONDS, build_chapters, demo_seed
+from smart_traffic.replay.chapters import CHAPTERS, LABELS, REPLAY_SECONDS, ExportError, build_chapters, demo_seed
+from smart_traffic.replay.record import record_episode
+from smart_traffic.simulation.intersection import SimulationConfig
+from smart_traffic.simulation.scenarios import load_scenarios
 
 RULES = {"min_green": 5, "clearance": 3, "max_green": 60, "max_wait": 90, "startup_loss": 2}
+QUICK = ["--episode-seconds", "120", "--max-seeds", "2"]
+MISMATCH = "passt nicht zu rows.json – erneut `smart-traffic evaluate` ausführen"
 
 
 def quick_pipeline(d):  # tune -> train -> evaluate, short episodes and two seeds
-    q = ["--episode-seconds", "120", "--max-seeds", "2"]
-    main(["tune", "--out", f"{d}/plans.json", "--coarse-step", "20", *q])
-    main(["train", "--runs", "1", "2", "--episodes", "2", "--checkpoints", "0", "1", "--out", d, *q])
-    main(["evaluate", "--models", d, "--out", f"{d}/eval", *q])
+    main(["tune", "--out", f"{d}/plans.json", "--coarse-step", "20", *QUICK])
+    main(["train", "--runs", "1", "2", "--episodes", "2", "--checkpoints", "0", "1", "--out", d, *QUICK])
+    main(["evaluate", "--models", d, "--out", f"{d}/eval", *QUICK])
 
 
 def read(d, *parts):
@@ -83,6 +89,51 @@ class ChapterTests(unittest.TestCase):
                 if r["scenario"] == "rushhour_ns" and r["seed"] == c["seed"]}
         self.assertEqual(c["duel"][0]["replay"]["total_wait"][-1], want["tagesplan"])
         self.assertEqual(c["duel"][1]["replay"]["total_wait"][-1], want[f"agent_run{demo}"])
+
+    def test_duel_replays_are_the_recorded_window_of_the_evaluated_episode(self):
+        plan = read(self.d, "plans.json")["tagesplan"]
+        demo = read(self.d, "eval", "summary.json")["demo_run"]
+        table, sim = Path(self.d, f"run{demo}", "q_ep0002.json"), SimulationConfig()
+        for chapter in self.chapters:
+            scenario = load_scenarios()[chapter["scenario"]["name"]].truncated(120)  # as evaluate ran it
+            controllers = (FixedTimeAgent(plan["green_ns"], plan["green_ow"]),
+                           LearnedController(QLearningAgent.load(table), sim.min_green))
+            for duel, controller in zip(chapter["duel"], controllers):
+                want = record_episode(controller, scenario, chapter["seed"], sim, 60)
+                self.assertEqual(duel["replay"], want)
+                self.assertEqual(list(duel["replay"]), list(want))  # same key order, same bytes in the export
+
+    def test_refuses_rows_that_the_episodes_do_not_reproduce(self):
+        path = Path(self.d, "eval", "rows.json")
+        original = path.read_text()
+        demo = read(self.d, "eval", "summary.json")["demo_run"]
+        seed = self.chapters[1]["seed"]
+        for controller, field in (("tagesplan", "total_wait"), (f"agent_run{demo}", "guard_interventions")):
+            rows = json.loads(original)
+            for row in rows:
+                if (row["controller"], row["scenario"], row["seed"]) == (controller, "rushhour_ns", seed):
+                    row[field] += 1
+            path.write_text(json.dumps(rows))
+            try:
+                with self.assertRaises(ExportError) as caught:
+                    build_chapters(Path(self.d), Path(self.d, "eval"), seconds=60)
+                for part in ("rushhour_ns", f"Seed {seed}", controller, MISMATCH):
+                    self.assertIn(part, str(caught.exception))
+            finally:
+                path.write_text(original)
+
+    def test_refuses_an_agent_trained_again_with_the_same_run_seeds(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d, "work")
+            shutil.copytree(self.d, work)
+            with redirect_stdout(io.StringIO()):  # same runs, so the run list in summary.json still matches
+                main(["train", "--runs", "1", "2", "--episodes", "3", "--checkpoints", "0", "1", "--out", str(work),
+                      *QUICK])
+            demo = read(work, "eval", "summary.json")["demo_run"]
+            with self.assertRaises(ExportError) as caught:
+                build_chapters(work, work / "eval", seconds=60)
+            self.assertIn(f"agent_run{demo}", str(caught.exception))
+            self.assertIn(MISMATCH, str(caught.exception))
 
     def test_chapter_extras(self):
         c3, c4 = self.chapters[2], self.chapters[3]

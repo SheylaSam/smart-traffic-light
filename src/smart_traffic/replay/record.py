@@ -45,3 +45,13 @@ def record_episode(controller, scenario: Scenario, seed: int, sim: SimulationCon
         record["max_wait"][1].append(max(world.lane_max_wait[2:]))
         record["guard"].append(world.guard_interventions)
     return record
+
+
+def first_seconds(record: dict, seconds: int) -> dict:
+    """The first `seconds` seconds of a recording: what record_episode returns when it stops there."""
+    if not 1 <= seconds <= record["seconds"]:
+        raise ValueError(f"Kürzen geht nur auf 1 bis {record['seconds']} Sekunden")
+    columns = ("queues", "max_wait")  # one list per lane or axis; every other entry is one list over the seconds
+    return {key: seconds if key == "seconds" else
+            [column[:seconds] for column in value] if key in columns else value[:seconds]
+            for key, value in record.items()}

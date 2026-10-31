@@ -5,7 +5,7 @@ from smart_traffic.agents.fixed_time import FixedTimeAgent
 from smart_traffic.agents.learned import LearnedController
 from smart_traffic.agents.q_learning import QLearningAgent
 from smart_traffic.evaluation.runner import run_episode
-from smart_traffic.replay.record import record_episode
+from smart_traffic.replay.record import first_seconds, record_episode
 from smart_traffic.simulation.intersection import SimulationConfig
 from smart_traffic.simulation.scenarios import Scenario, load_scenarios
 
@@ -56,6 +56,24 @@ class RecordTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 record_episode(FixedTimeAgent(16), s, 2000, seconds=bad)
 
+
+    def test_first_seconds_of_a_recording_is_the_shorter_recording(self):
+        def learned():  # a fresh agent each time: ties between equal Q-values use the agent's random generator
+            agent = QLearningAgent()
+            agent.q[(0, 0, 0, 0)] = [-1.234, -2.0]
+            return LearnedController(agent, 5)
+
+        s = load_scenarios()["rushhour_ns"].truncated(120)
+        for controller in (lambda: FixedTimeAgent(16), learned):
+            whole = record_episode(controller(), s, 2000)
+            for seconds in (1, 45, 120):
+                short = record_episode(controller(), s, 2000, seconds=seconds)
+                cut = first_seconds(whole, seconds)
+                self.assertEqual(cut, short)
+                self.assertEqual(json.dumps(cut), json.dumps(short))  # same key order, too
+        for bad in (0, 121):
+            with self.assertRaises(ValueError):
+                first_seconds(whole, bad)
 
 if __name__ == "__main__":
     unittest.main()

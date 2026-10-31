@@ -318,6 +318,20 @@ class CliTests(unittest.TestCase):
             self.assertIn("smart-traffic evaluate", err)
             self.assertFalse(Path(d, "replays").exists())
 
+    def test_export_replays_refuses_plans_tuned_again_after_evaluate(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            quiet(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            evaluated = json.loads(models.joinpath("plans.json").read_text())["tagesplan"]
+            quiet(["tune", "--out", str(models / "plans.json"), "--coarse-step", "30", *QUICK])
+            self.assertNotEqual(json.loads(models.joinpath("plans.json").read_text())["tagesplan"], evaluated)
+            code, err = fails(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval",
+                               "--out", f"{d}/replays", "--seconds", "30"])
+            self.assertEqual(code, 2)
+            self.assertIn("tagesplan", err)  # the controller whose episode no longer matches is named
+            self.assertIn("passt nicht zu rows.json – erneut `smart-traffic evaluate` ausführen", err)
+            self.assertFalse(Path(d, "replays").exists())
+
     def test_export_replays_without_training_names_the_missing_file(self):
         with tempfile.TemporaryDirectory() as d:
             code, err = fails(["export-replays", "--models", d, "--evaluation", d, "--out", f"{d}/replays"])

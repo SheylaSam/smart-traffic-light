@@ -9,7 +9,7 @@ from smart_traffic.agents.learned import LearnedController
 from smart_traffic.agents.q_learning import QLearningAgent
 from smart_traffic.evaluation.artifacts import qtable_path, read_curve, read_manifest, read_plans
 from smart_traffic.evaluation.compare import pick_median_run
-from smart_traffic.replay.record import record_episode
+from smart_traffic.replay.record import first_seconds, record_episode
 from smart_traffic.simulation.intersection import SimulationConfig
 from smart_traffic.simulation.scenarios import Scenario, load_scenarios
 
@@ -122,6 +122,7 @@ def _build(models: Path, evaluation: Path, seconds: int, sim: SimulationConfig) 
     def learned(episodes: int) -> LearnedController:  # a fresh agent for every replay
         return LearnedController(QLearningAgent.load(qtable_path(models, demo_run, episodes)), sim.min_green)
 
+    evaluated = {(row["scenario"], row["seed"], row["controller"]): row for row in rows}
     chapters, improvements = [], {}
     for fixed in CHAPTERS:
         name = fixed["scenario"]
@@ -137,6 +138,20 @@ def _build(models: Path, evaluation: Path, seconds: int, sim: SimulationConfig) 
         def record(controller) -> dict:
             return record_episode(controller, scenario, seed, sim, replay_seconds)
 
+        def record_evaluated(controller, key: str) -> dict:
+            """The replay of an episode that `evaluate` ran: the whole episode is played again and has to end as
+            its row in rows.json does, otherwise the models changed since and the replay would show another run."""
+            whole = record_episode(controller, scenario, seed, sim)
+            row = evaluated[name, seed, key]
+            again = whole["total_wait"][-1], whole["guard"][-1]
+            saved = row.get("total_wait"), row.get("guard_interventions")
+            if again != saved:
+                raise ExportError(
+                    f"Die Episode im Szenario {name}, Seed {seed}, Steuerung {key} passt nicht zu rows.json – "
+                    f"{EVALUATE_AGAIN} (mit den Modellen in {models} jetzt {again[0]} Fzg·s Wartezeit und "
+                    f"{again[1]} Schutz-Eingriffe, in {evaluation / 'rows.json'} {saved[0]} Fzg·s und {saved[1]})")
+            return first_seconds(whole, replay_seconds)
+
         table = summary["summary"][name]
         chapter = {
             "chapter": fixed["number"], "title": fixed["title"], "caption": fixed["caption"],
@@ -150,9 +165,9 @@ def _build(models: Path, evaluation: Path, seconds: int, sim: SimulationConfig) 
                      "improvement": table[agent_key]["improvement"], "wins": table[agent_key]["wins"],
                      "n_seeds": table[agent_key]["n_seeds"], "seed_improvement": improvements[name][seed]},
             "duel": [{"key": "tagesplan", "label": LABELS["tagesplan"],
-                      "replay": record(FixedTimeAgent(plan["green_ns"], plan["green_ow"]))},
+                      "replay": record_evaluated(FixedTimeAgent(plan["green_ns"], plan["green_ow"]), BASELINE)},
                      {"key": "agent", "label": LABELS["agent"], "episodes": manifest["episodes"],
-                      "replay": record(learned(manifest["episodes"]))}]}
+                      "replay": record_evaluated(learned(manifest["episodes"]), agent_key)}]}
         if fixed["number"] == 3:
             episodes = sorted(set.intersection(*(set(curve) for curve in curves.values())))
             chapter["checkpoints"] = [{"episodes": k, "replay": record(learned(k))}
@@ -177,7 +192,8 @@ def _build(models: Path, evaluation: Path, seconds: int, sim: SimulationConfig) 
 def build_chapters(models: Path, evaluation: Path, seconds: int = REPLAY_SECONDS,
                    sim: SimulationConfig = SimulationConfig()) -> list[dict]:
     """The four chapter dicts, ready for json.dumps. Replays last `seconds` (at most the episode duration).
-    Raises ExportError (a ValueError) if files are missing or the evaluation does not match the training."""
+    Raises ExportError (a ValueError) if files are missing or the evaluation does not match the training: other
+    runs, or duel episodes that no longer end as in rows.json (models tuned or trained again after `evaluate`)."""
     try:
         return _build(models, evaluation, seconds, sim)
     except FileNotFoundError as error:
