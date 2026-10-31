@@ -4,7 +4,9 @@ from statistics import fmean
 
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#dcdbd6"
 BASELINE, PLAN, RULE, AGENT = "#9a9993", "#2a78d6", "#eb6834", "#1baf7a"
-AGENT_HATCHES = ("", "..", "xx", "++", "oo", "**")  # runs differ by pattern and label, not by colour alone
+# Every standard controller gets its own pattern (Tagesplan stays plain, plan and rule use diagonals), so none of
+# them is told apart by colour alone: the 5 agent runs get five more.
+AGENT_HATCHES = ("..", "xx", "++", "oo", "**")
 
 
 def _pyplot():

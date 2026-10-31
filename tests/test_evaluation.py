@@ -21,13 +21,14 @@ def row(c, seed, wait, lanes=(1, 2, 3, 4), guard=0):
             "lane_max_wait": list(lanes), "guard_interventions": guard}
 
 
-def hand_made_summary():
+def hand_made_summary(runs=2):
     def entry(wait, std, longest):
         return {"mean_wait": wait, "mean_wait_std": std, "improvement": 0.0, "improvement_std": 0.0,
                 "win_rate": 0.0, "max_lane_wait": longest, "guard_interventions": 0.0}
     return {name: {"tagesplan": entry(30.0, 3.0, 80), "bester_plan": entry(25.0, 2.0, 70),
-                   "faustregel": entry(22.0, 4.0, 90), "agent_run1": entry(20.0, 2.5, 60),
-                   "agent_run2": entry(21.0, 2.0, 65)} for name in ("normal", "rushhour_ns")}
+                   "faustregel": entry(22.0, 4.0, 90),
+                   **{f"agent_run{i}": entry(20.0 + i, 2.0, 60 + i) for i in range(1, runs + 1)}}
+            for name in ("normal", "rushhour_ns")}
 
 
 class CompareTests(unittest.TestCase):
@@ -120,6 +121,28 @@ class CompareTests(unittest.TestCase):
                 self.assertTrue(path.exists(), path)
                 self.assertGreater(path.stat().st_size, 1000, path)
                 self.assertEqual(path.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib fehlt")
+    def test_controllers_differ_by_hatch_and_label_not_only_by_colour(self):
+        import matplotlib.pyplot as plt
+        with tempfile.TemporaryDirectory() as d:
+            for plot in (plot_mean_wait, plot_fairness):
+                with mock.patch.object(plt, "close", wraps=plt.close) as close:
+                    plot(hand_made_summary(runs=5), Path(d, "x.png"))
+                legend = close.call_args[0][0].axes[0].get_legend()
+                handles, labels = legend.legend_handles, [t.get_text() for t in legend.get_texts()]
+                self.assertEqual(len(labels), 8)
+                self.assertEqual(len(set(labels)), 8)
+                self.assertEqual(len({h.get_hatch() or "" for h in handles}), 8)  # tagesplan plain, rest patterned
+
+    @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib fehlt")
+    def test_learning_curve_baseline_differs_by_linestyle_and_marker(self):
+        import matplotlib.pyplot as plt
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(plt, "close", wraps=plt.close) as close:
+            plot_learning_curves({1: [(0, 40.0), (10, 30.0)], 2: [(0, 42.0), (10, 28.0)]}, 29.0, Path(d, "x.png"))
+        lines = close.call_args[0][0].axes[0].get_lines()
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(len({(line.get_linestyle(), line.get_marker()) for line in lines}), 2)
 
 
 if __name__ == "__main__":

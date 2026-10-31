@@ -3,7 +3,6 @@ import argparse
 from collections.abc import Callable
 import json
 from pathlib import Path
-import re
 from statistics import fmean
 
 from smart_traffic.agents.actuated import GapOutAgent
@@ -19,7 +18,6 @@ from smart_traffic.simulation.scenarios import load_scenarios
 from smart_traffic.training.loop import TrainingConfig, train
 
 BASELINE = "tagesplan"
-CHECKPOINT_FILE = re.compile(r"q_ep(\d+)\.json")
 
 
 def _positive(text: str) -> int:
@@ -32,12 +30,12 @@ def _positive(text: str) -> int:
     return value
 
 
-def _scenarios(args) -> dict:
+def _scenarios(args, seconds: int | None) -> dict:
     scenarios = load_scenarios()
-    if args.episode_seconds is None:
+    if seconds is None:
         return scenarios
     try:
-        return {name: s.truncated(args.episode_seconds) for name, s in scenarios.items()}
+        return {name: s.truncated(seconds) for name, s in scenarios.items()}
     except ValueError as error:
         args.parser.error(f"--episode-seconds: {error}")
 
@@ -67,7 +65,7 @@ def cmd_simulate(args) -> None:
 
 
 def cmd_tune(args) -> None:
-    scenarios, seeds = _scenarios(args), _seeds(args, VALIDATION_SEEDS)
+    scenarios, seeds = _scenarios(args, args.episode_seconds), _seeds(args, VALIDATION_SEEDS)
 
     def tune(subset: dict, weights: dict[str, float]) -> dict:
         return tune_fixed_plan(subset, weights, seeds, coarse_step=args.coarse_step).as_dict()
@@ -88,26 +86,37 @@ def cmd_train(args) -> None:
     if outside:
         args.parser.error(f"--checkpoints: Werte müssen zwischen 0 und {args.episodes} (--episodes) liegen, "
                           f"ungültig: {', '.join(map(str, outside))}")
-    scenarios = _scenarios(args)
-    config = TrainingConfig(episodes=args.episodes, checkpoints=tuple(args.checkpoints),
+    scenarios = _scenarios(args, args.episode_seconds)
+    config = TrainingConfig(episodes=args.episodes, checkpoints=tuple(sorted({*args.checkpoints, args.episodes})),
                             eval_seeds=_seeds(args, TrainingConfig.eval_seeds))
-    for seed in args.runs:
-        folder = Path(args.out) / f"run{seed}"
+    runs, out = list(dict.fromkeys(args.runs)), Path(args.out)
+    (out / "training.json").unlink(missing_ok=True)  # only a finished training may describe its runs
+    for seed in runs:
+        folder = out / f"run{seed}"
         folder.mkdir(parents=True, exist_ok=True)
         result = train(config, seed, scenarios, on_checkpoint=_checkpoint_saver(folder))
         _dump(folder / "curve.json", [[episode, wait] for episode, wait in result.curve])
         print(f"Lauf {seed}: {config.episodes} Episoden trainiert, Q-Tabellen in {folder}")
+    _dump(out / "training.json", {
+        "runs": runs, "episodes": config.episodes, "checkpoints": list(config.checkpoints),
+        "episode_seconds": args.episode_seconds, "eval_scenario": config.eval_scenario,
+        "eval_seeds": list(config.eval_seeds)}, indent=2)
 
 
-def _latest_checkpoints(models: Path) -> dict[int, Path]:
-    """Q-table with the highest episode count of every run{seed} folder."""
+def _read_training(args, models: Path) -> tuple[dict, dict[int, Path]]:
+    """training.json and the final Q-table of exactly the runs it lists; leftovers in the folder are ignored."""
+    manifest_file = models / "training.json"
+    if not manifest_file.is_file():
+        args.parser.error(f"{manifest_file} fehlt; zuerst `smart-traffic train` ausführen")
+    manifest = json.loads(manifest_file.read_text(encoding="utf-8"))
     runs = {}
-    for folder in models.glob("run*"):
-        if folder.is_dir() and folder.name[3:].isdigit():
-            steps = {int(m[1]): f for f in folder.iterdir() if (m := CHECKPOINT_FILE.fullmatch(f.name))}
-            if steps:
-                runs[int(folder.name[3:])] = steps[max(steps)]
-    return dict(sorted(runs.items()))
+    for seed in manifest["runs"]:
+        folder = models / f"run{seed}"
+        runs[seed] = folder / f"q_ep{manifest['episodes']:04d}.json"
+        for file in (runs[seed], folder / "curve.json"):
+            if not file.is_file():
+                args.parser.error(f"{file} fehlt; Training unvollständig, erneut `smart-traffic train` ausführen")
+    return manifest, runs
 
 
 def _fixed(plan: dict) -> FixedTimeAgent:
@@ -118,27 +127,19 @@ def _learned(path: Path, sim: SimulationConfig) -> Callable[[str], LearnedContro
     return lambda name: LearnedController(QLearningAgent.load(path), sim.min_green)
 
 
-def _load_curves(args, models: Path, runs: dict[int, Path]) -> dict[int, list[tuple[int, float]]]:
-    curves = {}
-    for seed in runs:
-        file = models / f"run{seed}" / "curve.json"
-        if not file.is_file():
-            args.parser.error(f"{file} fehlt; Lernkurven kommen aus `smart-traffic train`")
-        curves[seed] = [(episode, wait) for episode, wait in json.loads(file.read_text(encoding="utf-8"))]
-    return curves
+def _load_curves(models: Path, runs: dict[int, Path]) -> dict[int, list[tuple[int, float]]]:
+    return {seed: [(episode, wait) for episode, wait in
+                   json.loads((models / f"run{seed}" / "curve.json").read_text(encoding="utf-8"))] for seed in runs}
 
 
 def cmd_evaluate(args) -> None:
     models, out = Path(args.models), Path(args.out)
     if not (models / "plans.json").is_file():
         args.parser.error(f"{models / 'plans.json'} fehlt; zuerst `smart-traffic tune` ausführen")
-    runs = _latest_checkpoints(models)
-    if not runs:
-        args.parser.error(f"Keine Trainingsläufe (run*/q_ep*.json) in {models}; "
-                          "zuerst `smart-traffic train` ausführen")
-    curves = _load_curves(args, models, runs) if args.figures else {}
+    manifest, runs = _read_training(args, models)
+    curves = _load_curves(models, runs) if args.figures else {}
     plans = json.loads((models / "plans.json").read_text(encoding="utf-8"))
-    scenarios, seeds, sim = _scenarios(args), _seeds(args, TEST_SEEDS), SimulationConfig()
+    scenarios, seeds, sim = _scenarios(args, args.episode_seconds), _seeds(args, TEST_SEEDS), SimulationConfig()
     factories = {BASELINE: lambda name: _fixed(plans["tagesplan"]),
                  "bester_plan": lambda name: _fixed(plans["best"][name]),
                  "faustregel": lambda name: GapOutAgent(),
@@ -156,8 +157,10 @@ def cmd_evaluate(args) -> None:
     if args.figures:
         folder = Path(args.figures)
         folder.mkdir(parents=True, exist_ok=True)
-        curve_rows = evaluate({BASELINE: factories[BASELINE]}, {focus: scenarios[focus]},
-                              _seeds(args, TrainingConfig.eval_seeds), sim)
+        curve_scenario = manifest["eval_scenario"]  # the curves' own setting, whatever this evaluation uses
+        curve_rows = evaluate({BASELINE: factories[BASELINE]},
+                              {curve_scenario: _scenarios(args, manifest["episode_seconds"])[curve_scenario]},
+                              manifest["eval_seeds"], sim)
         plot_learning_curves(curves, fmean(r["mean_wait"] for r in curve_rows), folder / "lernkurve.png")
         plot_mean_wait(summary, folder / "wartezeit.png")
         plot_fairness(summary, folder / "fairness.png")
@@ -194,13 +197,14 @@ def build_parser() -> argparse.ArgumentParser:
     fit.add_argument("--episodes", type=_positive, default=TrainingConfig.episodes,
                      help="Trainingsepisoden je Lauf (Standard: %(default)s)")
     fit.add_argument("--checkpoints", type=int, nargs="+", default=list(TrainingConfig.checkpoints), metavar="K",
-                     help="Episodenzahlen, nach denen die Q-Tabelle gespeichert wird; 0 bis --episodes "
-                          "(Standard: %(default)s)")
+                     help="Episodenzahlen, nach denen die Q-Tabelle gespeichert wird; 0 bis --episodes, "
+                          "--episodes selbst kommt immer dazu (Standard: %(default)s)")
     fit.add_argument("--out", default="models",
                      help="Zielordner, je Lauf ein Unterordner run<SEED> (Standard: %(default)s)")
 
     check = add("evaluate", cmd_evaluate, "Alle Steuerungen auf den Test-Seeds vergleichen", parents=(common,))
-    check.add_argument("--models", default="models", help="Ordner mit plans.json und run<SEED> (Standard: %(default)s)")
+    check.add_argument("--models", default="models",
+                       help="Ordner mit plans.json, training.json und run<SEED> (Standard: %(default)s)")
     check.add_argument("--out", default="outputs/evaluation", help="Zielordner für rows.json und summary.json "
                                                                    "(Standard: %(default)s)")
     check.add_argument("--figures", metavar="ORDNER",

@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 from unittest import mock
@@ -15,7 +16,8 @@ from smart_traffic.evaluation.runner import run_episode
 from smart_traffic.simulation.scenarios import load_scenarios
 
 QUICK = ["--episode-seconds", "120", "--max-seeds", "2"]
-TINY = ["--coarse-step", "30", "--episode-seconds", "60", "--max-seeds", "1"]
+SHORT = ["--episode-seconds", "60", "--max-seeds", "1"]
+TINY = ["--coarse-step", "30", *SHORT]
 
 
 def quiet(argv):
@@ -90,7 +92,8 @@ class CliTests(unittest.TestCase):
         with mock.patch("smart_traffic.cli.plot_learning_curves") as curves, \
                 mock.patch("smart_traffic.cli.plot_mean_wait") as wait, \
                 mock.patch("smart_traffic.cli.plot_fairness") as fair:
-            quiet(["evaluate", "--models", d, "--out", f"{d}/eval4", "--figures", f"{d}/figs/nested", *QUICK])
+            quiet(["evaluate", "--models", d, "--out", f"{d}/eval4", "--figures", f"{d}/figs/nested",
+                   "--episode-seconds", "60", "--max-seeds", "1"])  # differs from training, baseline must not
         plan = json.loads(Path(d, "plans.json").read_text())["tagesplan"]
         scenario = load_scenarios()["rushhour_ns"].truncated(120)
         tagesplan = FixedTimeAgent(plan["green_ns"], plan["green_ow"])
@@ -139,15 +142,65 @@ class CliTests(unittest.TestCase):
             quiet(["train", "--runs", "4", "--episodes", "1", "--checkpoints", "0", "--out", d])
             self.assertEqual(fake.call_args[0][0].eval_seeds, (1000, 1001, 1002))
 
-    def test_figures_need_the_learning_curves(self):
+    def copy_models(self, d: str) -> Path:
+        target = Path(d, "models")
+        target.mkdir()
+        for name in ("plans.json", "training.json"):
+            shutil.copy(Path(self.models, name), target / name)
+        for run in ("run1", "run2"):
+            shutil.copytree(Path(self.models, run), target / run)
+        return target
+
+    def test_evaluate_ignores_stale_runs_and_checkpoints(self):
         with tempfile.TemporaryDirectory() as d:
-            Path(d, "plans.json").write_text(Path(self.models, "plans.json").read_text())
-            Path(d, "run1").mkdir()
-            Path(d, "run1", "q_ep0000.json").write_text(Path(self.models, "run1", "q_ep0000.json").read_text())
-            code, err = fails(["evaluate", "--models", d, "--out", f"{d}/eval", "--figures", f"{d}/f", *QUICK])
+            clean = Path(d, "clean")
+            quiet(["evaluate", "--models", self.models, "--out", str(clean), *QUICK])
+            models = self.copy_models(d)
+            shutil.copytree(models / "run1", models / "run9")  # leftover run, not in training.json
+            untrained = {"alpha": 0.1, "gamma": 0.98, "epsilon": 0.0, "q": []}
+            (models / "run1" / "q_ep9999.json").write_text(json.dumps(untrained))  # leftover, higher checkpoint
+            stale = Path(d, "stale")
+            quiet(["evaluate", "--models", str(models), "--out", str(stale), *QUICK])
+            for name in ("rows.json", "summary.json"):
+                self.assertEqual(stale.joinpath(name).read_text(), clean.joinpath(name).read_text())
+            self.assertEqual(set(json.loads(stale.joinpath("summary.json").read_text())["runs"]), {"1", "2"})
+
+    def test_evaluate_needs_every_listed_qtable_and_curve(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            models.joinpath("run2", "q_ep0002.json").unlink()
+            code, err = fails(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            self.assertEqual(code, 2)
+            self.assertIn("q_ep0002.json", err)
+            self.assertIn("fehlt", err)
+            self.assertFalse(Path(d, "eval").exists())
+            shutil.copy(self.models + "/run2/q_ep0002.json", models / "run2" / "q_ep0002.json")
+            models.joinpath("run1", "curve.json").unlink()
+            code, err = fails(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
             self.assertEqual(code, 2)
             self.assertIn("curve.json", err)
             self.assertFalse(Path(d, "eval").exists())
+
+    def test_train_always_saves_the_final_agent_and_writes_the_manifest(self):
+        with tempfile.TemporaryDirectory() as d:
+            quiet(["train", "--runs", "3", "--episodes", "3", "--checkpoints", "0", "1", "--out", d, *SHORT])
+            self.assertEqual(sorted(p.name for p in Path(d, "run3").iterdir()),
+                             ["curve.json", "q_ep0000.json", "q_ep0001.json", "q_ep0003.json"])
+            self.assertEqual(json.loads(Path(d, "training.json").read_text()), {
+                "runs": [3], "episodes": 3, "checkpoints": [0, 1, 3], "episode_seconds": 60,
+                "eval_scenario": "rushhour_ns", "eval_seeds": [1000]})
+            quiet(["train", "--runs", "4", "--episodes", "1", "--checkpoints", "1", "0", "--out", d])  # replaces it
+            manifest = json.loads(Path(d, "training.json").read_text())
+            self.assertEqual((manifest["runs"], manifest["checkpoints"]), ([4], [0, 1]))
+            self.assertIsNone(manifest["episode_seconds"])
+            self.assertEqual(manifest["eval_seeds"], [1000, 1001, 1002])
+
+    def test_unfinished_training_leaves_no_manifest(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch("smart_traffic.cli.train", side_effect=KeyboardInterrupt):
+            Path(d, "training.json").write_text("{}")
+            with self.assertRaises(KeyboardInterrupt):
+                quiet(["train", "--runs", "4", "--episodes", "1", "--checkpoints", "0", "--out", d, *SHORT])
+            self.assertFalse(Path(d, "training.json").exists())
 
     def test_invalid_training_arguments_are_rejected_in_german(self):
         base = ["train", "--out", self.models, "--episode-seconds", "60"]
@@ -166,7 +219,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("Kürzen", err)
         self.assertFalse(Path(self.models, "never.json").exists())
 
-    def test_evaluate_without_tuned_plans_or_runs_explains_what_is_missing(self):
+    def test_evaluate_without_tuned_plans_or_training_explains_what_is_missing(self):
         with tempfile.TemporaryDirectory() as d:
             code, err = fails(["evaluate", "--models", d, "--out", f"{d}/eval", *QUICK])
             self.assertEqual(code, 2)
@@ -174,7 +227,8 @@ class CliTests(unittest.TestCase):
             Path(d, "plans.json").write_text(Path(self.models, "plans.json").read_text())
             code, err = fails(["evaluate", "--models", d, "--out", f"{d}/eval", *QUICK])
             self.assertEqual(code, 2)
-            self.assertIn("Trainingsläufe", err)
+            self.assertIn("training.json", err)
+            self.assertIn("smart-traffic train", err)
 
     def test_simulate_keeps_old_output(self):
         out = io.StringIO()
