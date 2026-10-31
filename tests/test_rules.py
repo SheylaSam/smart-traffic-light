@@ -74,6 +74,16 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(sorted(env.all_waits()), [1, 2, 3])
         self.assertEqual(env.lane_max_wait, [0, 0, 3, 0])
 
+    def test_lane_max_wait_keeps_episode_maximum_after_departure(self):
+        env = Intersection(SimulationConfig((0, 0, 0, 0), startup_loss=0))
+        env.lanes[0].append(Vehicle(1, waited=7))
+        env.step(0)
+        self.assertEqual(env.queues[0], 0)
+        self.assertEqual(env.lane_max_wait[0], 7)
+        env.lanes[0].append(Vehicle(2, waited=3))
+        env.step(0)
+        self.assertEqual(env.lane_max_wait[0], 7)
+
 
 if __name__ == "__main__":
     unittest.main()

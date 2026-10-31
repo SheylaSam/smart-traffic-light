@@ -108,6 +108,7 @@ class Intersection:
                     self.lane_departed[i] += 1
                     self.departed_wait += vehicle.waited
                     self.departed_waits.append(vehicle.waited)
+                    self.lane_max_wait[i] = max(self.lane_max_wait[i], vehicle.waited)
                     self.last_departures.append({"id": vehicle.identifier, "lane": i})
             self.green_elapsed += 1
 
@@ -116,7 +117,8 @@ class Intersection:
             for vehicle in lane:
                 vehicle.waited += 1
                 self.max_wait = max(self.max_wait, vehicle.waited)
-            self.lane_max_wait[i] = lane[0].waited if lane else 0
+            if lane:
+                self.lane_max_wait[i] = max(self.lane_max_wait[i], lane[0].waited)
         waiting = sum(self.queues)
         self.total_wait += waiting
         self.elapsed += 1
