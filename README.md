@@ -20,7 +20,7 @@ Python 3.10 oder neuer; zur Laufzeit werden keine externen Bibliotheken benötig
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e .
-smart-traffic --steps 300 --seed 42
+smart-traffic simulate --steps 300 --seed 42
 python -m unittest discover -s tests -v
 smart-traffic-ui
 ```
