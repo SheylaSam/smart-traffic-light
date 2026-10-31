@@ -200,6 +200,19 @@ class CliTests(unittest.TestCase):
             self.assertIsNone(manifest["episode_seconds"])
             self.assertEqual(manifest["eval_seeds"], [1000, 1001, 1002])
 
+    def test_short_training_keeps_the_default_checkpoints_that_fit(self):
+        with tempfile.TemporaryDirectory() as d:
+            quiet(["train", "--runs", "3", "--episodes", "20", "--out", d, *SHORT])  # no --checkpoints given
+            self.assertEqual(sorted(p.name for p in Path(d, "run3").iterdir()),
+                             ["curve.json", "q_ep0000.json", "q_ep0020.json"])
+            self.assertEqual(json.loads(Path(d, "training.json").read_text())["checkpoints"], [0, 20])
+            with mock.patch("smart_traffic.cli.train") as fake:
+                fake.return_value.curve = [(0, 1.0)]
+                for episodes, expected in ((60, (0, 50, 60)), (500, (0, 50, 500))):
+                    quiet(["train", "--runs", "4", "--episodes", str(episodes), "--out", d, *SHORT])
+                    self.assertEqual(fake.call_args[0][0].checkpoints, expected)
+            self.assertEqual(fails(["train", "--episodes", "20", "--checkpoints", "50", "--out", d])[0], 2)
+
     def test_unfinished_training_leaves_no_manifest(self):
         with tempfile.TemporaryDirectory() as d, mock.patch("smart_traffic.cli.train", side_effect=KeyboardInterrupt):
             Path(d, "training.json").write_text("{}")

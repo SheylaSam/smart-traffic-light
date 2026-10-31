@@ -82,12 +82,16 @@ def _checkpoint_saver(folder: Path) -> Callable[[int, QLearningAgent], None]:
 
 
 def cmd_train(args) -> None:
-    outside = [k for k in args.checkpoints if not 0 <= k <= args.episodes]
-    if outside:
-        args.parser.error(f"--checkpoints: Werte müssen zwischen 0 und {args.episodes} (--episodes) liegen, "
-                          f"ungültig: {', '.join(map(str, outside))}")
+    if args.checkpoints is None:  # the defaults only as far as this training goes
+        checkpoints = [k for k in TrainingConfig.checkpoints if k <= args.episodes]
+    else:
+        checkpoints = args.checkpoints
+        outside = [k for k in checkpoints if not 0 <= k <= args.episodes]
+        if outside:
+            args.parser.error(f"--checkpoints: Werte müssen zwischen 0 und {args.episodes} (--episodes) liegen, "
+                              f"ungültig: {', '.join(map(str, outside))}")
     scenarios = _scenarios(args, args.episode_seconds)
-    config = TrainingConfig(episodes=args.episodes, checkpoints=tuple(sorted({*args.checkpoints, args.episodes})),
+    config = TrainingConfig(episodes=args.episodes, checkpoints=tuple(sorted({*checkpoints, args.episodes})),
                             eval_seeds=_seeds(args, TrainingConfig.eval_seeds))
     runs, out = list(dict.fromkeys(args.runs)), Path(args.out)
     (out / "training.json").unlink(missing_ok=True)  # only a finished training may describe its runs
@@ -198,9 +202,10 @@ def build_parser() -> argparse.ArgumentParser:
                      help="Seeds der Trainingsläufe (Standard: %(default)s)")
     fit.add_argument("--episodes", type=_positive, default=TrainingConfig.episodes,
                      help="Trainingsepisoden je Lauf (Standard: %(default)s)")
-    fit.add_argument("--checkpoints", type=int, nargs="+", default=list(TrainingConfig.checkpoints), metavar="K",
+    fit.add_argument("--checkpoints", type=int, nargs="+", default=None, metavar="K",
                      help="Episodenzahlen, nach denen die Q-Tabelle gespeichert wird; 0 bis --episodes, "
-                          "--episodes selbst kommt immer dazu (Standard: %(default)s)")
+                          "--episodes selbst kommt immer dazu (Standard: "
+                          f"{' '.join(map(str, TrainingConfig.checkpoints))}, soweit nicht grösser als --episodes)")
     fit.add_argument("--out", default="models",
                      help="Zielordner, je Lauf ein Unterordner run<SEED> (Standard: %(default)s)")
 
