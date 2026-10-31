@@ -67,7 +67,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   font-size: var(--fs-label); font-weight: 700; line-height: 1.2; }
 .ctl .swatch { flex: none; }
 .ctl-text { min-width: 0; text-align: left; text-wrap: balance; }
-.ctl-sub { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--muted); }
+.ctl-sub { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--muted); white-space: nowrap; }
 .canvas-box { position: relative; flex: 1 1 0; min-height: 60px; margin: calc(var(--gap) * 0.6) 0 calc(var(--gap) * 0.5); }
 .canvas-box canvas { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); border-radius: 6px; }
 .counter { display: grid; justify-items: center; text-align: center; }
@@ -790,7 +790,8 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     ctx.font = fs + 'px ' + FONT;
     const xs = curve.episodes;
     const xMax = Math.max(1, xs[xs.length - 1]);
-    const ticks = niceTicks(Math.max(...curve.max, curve.baseline || 0), tickCount(h));
+    // At least three steps: with two, a peak of 59 s rounds up to 100 and squeezes the trained end of the curve.
+    const ticks = niceTicks(Math.max(...curve.max, curve.baseline || 0), Math.max(3, tickCount(h)));
     const plot = plotArea(ctx, w, h, fs, ticks.values.map(fmtInt));
     const xOf = e => plot.x0 + (plot.x1 - plot.x0) * e / xMax;
     const yOf = v => plot.y1 - (plot.y1 - plot.y0) * v / ticks.top;
@@ -808,6 +809,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     ctx.beginPath();
     xs.forEach((e, i) => (i ? ctx.lineTo(xOf(e), yOf(curve.mean[i])) : ctx.moveTo(xOf(e), yOf(curve.mean[i]))));
     ctx.stroke();
+    let base = null;   // the Tagesplan line and label (text, vertical middle, width); placed with the stage label
     if (typeof curve.baseline === 'number') {
       const y = yOf(curve.baseline);
       ctx.strokeStyle = COLOR.muted;
@@ -815,10 +817,8 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
       ctx.setLineDash([6, 4]);
       segment(ctx, plot.x0, y, plot.x1, y);
       ctx.setLineDash([]);
-      ctx.fillStyle = COLOR.text;
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText('Feste Ampel ' + fmtDec(curve.baseline, 1) + ' s', plot.x1, y - 3);
+      const text = 'Feste Ampel ' + fmtDec(curve.baseline, 1) + ' s';
+      base = {line: y, text, y: y - 3 - fs / 2, w: ctx.measureText(text).width};
     }
     const episodes = agent.episodes;
     const x = xOf(Math.min(Math.max(episodes, 0), xMax));
@@ -834,12 +834,44 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
     ctx.beginPath(); ctx.arc(x, yOf(value), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.font = '700 ' + fs + 'px ' + FONT;
     const label = episodes + ' Ep.: ' + fmtDec(value, 1) + ' s';
-    const right = x + 9 + ctx.measureText(label).width <= plot.x1;
-    ctx.fillStyle = COLOR.text;
-    ctx.textAlign = right ? 'left' : 'right';
-    ctx.textBaseline = 'middle';
-    const ly = Math.min(Math.max(yOf(value) - fs, plot.y0 + fs / 2), plot.y1 - fs / 2);
-    ctx.fillText(label, right ? x + 9 : x - 9, ly);
+    const lw = ctx.measureText(label).width;
+    const lx = x + 9 + lw <= plot.x1 ? x + 9 : x - 9 - lw;   // left edge: right of the marker if it fits
+    // The stage label sits above its point, else below; the Tagesplan label at the right end, else at the left end.
+    // The first combination in which the stage label touches neither the Tagesplan label nor its line wins; failing
+    // that, the first in which the two labels at least stay apart.
+    const inPlot = y => Math.min(Math.max(y, plot.y0 + fs / 2), plot.y1 - fs / 2);
+    const box = (left, middle, width) => ({l: left, r: left + width, t: middle - fs / 2, b: middle + fs / 2});
+    const clash = (a, b) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 2 && b.t < a.b + 2;
+    const stageSpots = [inPlot(yOf(value) - fs), inPlot(yOf(value) + fs)];
+    const baseSpots = base ? [plot.x1 - base.w, plot.x0 + 4] : [null];
+    const line = base && {l: plot.x0, r: plot.x1, t: base.line - 1, b: base.line + 1};
+    const cost = (bx, ly) => {
+      if (!base) return 0;
+      const stage = box(lx, ly, lw);
+      return clash(stage, box(bx, base.y, base.w)) ? 2 : clash(stage, line) ? 1 : 0;
+    };
+    let spot = null;
+    for (const bx of baseSpots) {
+      for (const ly of stageSpots) {
+        const c = cost(bx, ly);
+        if (!spot || c < spot.c) spot = {bx, ly, c};
+      }
+    }
+    const halo = (text, left, middle) => {   // a white rim keeps the text readable over the band and the lines
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeText(text, left, middle);
+      ctx.fillStyle = COLOR.text;
+      ctx.fillText(text, left, middle);
+    };
+    halo(label, lx, spot.ly);
+    if (base) {
+      ctx.font = fs + 'px ' + FONT;
+      halo(base.text, spot.bx, base.y);
+    }
     canvas.setAttribute('aria-label', 'Lernkurve: nach ' + episodes + ' Episoden im Mittel ' + fmtDec(value, 1) +
       ' s Wartezeit je Fahrzeug, feste Ampel ' + fmtDec(curve.baseline || 0, 1) + ' s');
   }
@@ -1135,7 +1167,7 @@ h1 { margin: 0; font-size: var(--fs-title); font-weight: 900; line-height: 1.15;
   function showStage() {
     const sub = $('name-sub');
     sub.hidden = !checkpoints.length;
-    setText(sub, checkpoints.length ? 'nach ' + agent.episodes + ' Episoden Training' : '');
+    setText(sub, checkpoints.length ? 'nach ' + agent.episodes + ' Episoden' : '');   // one line, headings stay level
   }
 
   function buildControls() {
