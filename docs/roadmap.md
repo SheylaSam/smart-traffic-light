@@ -14,7 +14,7 @@
 - [x] Gesamtlauf, Ergebnisse und Prüfung der Erfolgskriterien dokumentieren ([docs/results/README.md](results/README.md))
 - [x] Replay-Export: Demo-Läufe als JSON (Spec 6.7), `smart-traffic export-replays`
 - [x] Widget: zwei Simulationen mit identischen Ankünften nebeneinander abspielen (Spec 6.8), `smart-traffic build-widget`, vier Kapitel-Widgets in [docs/widget/](widget/README.md)
-- [ ] Optional: lokaler Server mit frisch berechneten Läufen für beliebige Seeds, derselbe Player (Issue #17)
+- [ ] Soll (Spec 6.8), Issue #17: lokaler Server mit frisch berechneten Läufen für beliebige Seeds, derselbe Player
 - [ ] Hazu-Präsentation mit den vier Kapiteln (Spec 4)
 - [ ] Grenzen, Ethik und Fazit für die Präsentation und den Bericht ausarbeiten
 - [ ] Optional: Szenario `wechsel` (erst Nord–Süd-, dann Ost–West-lastig)
