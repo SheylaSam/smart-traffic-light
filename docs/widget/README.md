@@ -39,7 +39,7 @@ Ergebnis dieses Gesamtlaufs:
 | `normal` (Kapitel 1) | 2030 | 26,3 % | 26,2 % |
 | `rushhour_ns` (Kapitel 2 bis 4) | 2018 | 54,0 % | 55,0 % |
 
-Der gezeigte Lauf liegt damit nahe am Durchschnitt und ist nicht der beste. Die Folie kann das so sagen („typischer Lauf, Median aus 50“); im Widget steht es in der Kopfzeile. Die Zahlen stammen aus [`docs/results/`](../results/README.md) und werden hier nicht neu berechnet.
+Der gezeigte Lauf liegt damit nahe am Durchschnitt und ist nicht der beste. Die Folie kann das so sagen („typischer Lauf, Median aus 50“); im Widget steht es in der Kopfzeile. Die Mittel über 50 Testläufe stehen so in [`docs/results/summary.md`](../results/summary.md) (Demo-Agent `agent_run5`). Die Werte der gezeigten Seeds stehen dort nicht: Sie kommen aus dem Kapitel-Export (`hour.seed_improvement` in `outputs/replays/kapitel-<n>.json`), der sie gepaart aus `outputs/evaluation/rows.json` berechnet. Das Widget zeigt diese Zahlen nur an und rechnet nichts nach.
 
 ## Neu erzeugen
 
@@ -51,7 +51,7 @@ smart-traffic export-replays                    # outputs/replays/kapitel-1.json
 smart-traffic build-widget                      # docs/widget/kapitel-1.html … kapitel-4.html
 ```
 
-`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 123 und 243 kB gross und bleibt damit unter 1 MB (Hazu-Grenze für Widget-Daten); `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
+`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB (Hazu-Grenze für Widget-Daten); `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
 
 ## Einbettung in Hazu
 
