@@ -17,6 +17,10 @@ class EpisodeMetrics:
     departed: int
     residual_queue: int
     arrived: int
+    # per approach (Nord, Süd, Ost, West): summed waits of all vehicles that arrived there, still-waiting ones
+    # included, and how many arrived; sum(lane_total_wait) == total_wait, sum(lane_arrived) == arrived
+    lane_total_wait: tuple[int, int, int, int]
+    lane_arrived: tuple[int, int, int, int]
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -39,4 +43,6 @@ def run_episode(controller, scenario: Scenario, seed: int,
         guard_interventions=world.guard_interventions,
         departed=world.departed,
         residual_queue=sum(world.queues),
-        arrived=world.arrived)
+        arrived=world.arrived,
+        lane_total_wait=tuple(world.lane_wait),
+        lane_arrived=tuple(left + queued for left, queued in zip(world.lane_departed, world.queues)))

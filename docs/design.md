@@ -29,7 +29,7 @@ Training: tabellarisches Q-Learning mit α = 0.1, γ = 0.98, ε linear von 1.0 a
 3. Alle Steuerungen auf identischen Testankünften vergleichen: Tagesplan, bester Plan je Szenario, Faustregel (wechseln, wenn die eigene Seite leer ist und drüben jemand wartet) und der gelernte Agent.
 4. Mehrere Trainingsläufe (Seeds 1–5) und Test-Seeds verwenden und Streuung berichten.
 5. Gleichmässigen Verkehr und die asymmetrische Rushhour (Nord–Süd und Ost–West) untersuchen. Ein Richtungswechsel ist noch nicht umgesetzt.
-6. Mittlere Wartezeit pro angekommenem Fahrzeug, Verbesserung und Gewinnquote gegenüber dem Tagesplan (je Seed gepaart), längste Wartezeit je Zufahrt und Eingriffe des Wartezeit-Schutzes berichten. Individuelle Wartezeiten werden pro Fahrzeug hochgezählt; noch wartende Fahrzeuge zählen mit.
+6. Mittlere Wartezeit pro angekommenem Fahrzeug, Verbesserung und Gewinnquote gegenüber dem Tagesplan (je Seed gepaart), mittlere und längste Wartezeit je Richtung (Nord/Süd = Zufahrten Nord und Süd, Ost/West = Ost und West) und Eingriffe des Wartezeit-Schutzes berichten. Individuelle Wartezeiten werden pro Fahrzeug hochgezählt; noch wartende Fahrzeuge zählen mit. Die mittlere Wartezeit einer Richtung ist, wie die Gesamtkennzahl, die Summe der Wartezeiten aller auf dieser Achse angekommenen Fahrzeuge geteilt durch ihre Anzahl; die längste Wartezeit einer Richtung ist das Maximum über beide Zufahrten der Achse.
 
 Die Befehle dazu stehen im [README](../README.md#training-und-auswertung), die Ergebnisse in [results/README.md](results/README.md).
 

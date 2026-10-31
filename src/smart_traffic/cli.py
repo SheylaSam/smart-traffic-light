@@ -162,9 +162,11 @@ def cmd_evaluate(args) -> None:
                               {curve_scenario: _scenarios(args, manifest["episode_seconds"])[curve_scenario]},
                               manifest["eval_seeds"], sim)
         plot_learning_curves(curves, fmean(r["mean_wait"] for r in curve_rows), folder / "lernkurve.png")
-        plot_mean_wait(summary, folder / "wartezeit.png")
-        plot_fairness(summary, folder / "fairness.png")
-        (folder / "summary.md").write_text(summary_markdown(summary, BASELINE, demo_run, seeds), encoding="utf-8")
+        labels = {name: scenario.label for name, scenario in scenarios.items()}
+        plot_mean_wait(summary, folder / "wartezeit.png", labels=labels)
+        plot_fairness(summary, folder / "fairness.png", labels=labels, max_wait=sim.max_wait)
+        (folder / "summary.md").write_text(summary_markdown(summary, BASELINE, demo_run, seeds, labels=labels,
+                                                            focus=focus), encoding="utf-8")
         print(f"Grafiken und summary.md in {folder}")
 
 

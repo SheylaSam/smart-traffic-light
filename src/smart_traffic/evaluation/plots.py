@@ -4,6 +4,9 @@ from statistics import fmean
 
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#dcdbd6"
 BASELINE, PLAN, RULE, AGENT = "#9a9993", "#2a78d6", "#eb6834", "#1baf7a"
+# Directions in the fairness figure use two hues no controller uses; Ost/West is hatched as well, and every bar
+# carries its value, so neither colour vision nor the low contrast of the yellow is needed to read it.
+NORTH_SOUTH, EAST_WEST = "#6250d6", "#eda100"
 # Every standard controller gets its own pattern (Tagesplan stays plain, plan and rule use diagonals), so none of
 # them is told apart by colour alone: the 5 agent runs get five more.
 AGENT_HATCHES = ("..", "xx", "++", "oo", "**")
@@ -65,7 +68,13 @@ def plot_learning_curves(curves: dict[int, list[tuple[int, float]]], baseline_wa
     _finish(plt, fig, ax, path, "Lernkurve auf Rushhour Nord–Süd", "Mittlere Wartezeit (s)")
 
 
-def _grouped_bars(summary: dict, key: str, path, title: str, ylabel: str, error_key: str | None = None) -> None:
+def _seed_count(summary: dict) -> str:
+    counts = {entry["n_seeds"] for scenario in summary.values() for entry in scenario.values()}
+    return f"{counts.pop()} " if len(counts) == 1 else ""
+
+
+def _grouped_bars(summary: dict, key: str, path, title: str, ylabel: str, error_key: str | None = None,
+                  labels: dict[str, str] | None = None) -> None:
     plt = _pyplot()
     scenarios = list(summary)
     controllers = list(dict.fromkeys(c for scenario in summary.values() for c in scenario))
@@ -81,16 +90,53 @@ def _grouped_bars(summary: dict, key: str, path, title: str, ylabel: str, error_
                edgecolor=INK, linewidth=0.6,
                yerr=[e[error_key] if e else 0 for e in entries] if error_key else None,
                error_kw={"ecolor": INK, "elinewidth": 1, "capsize": 2})
-    ax.set_xticks(range(len(scenarios)), scenarios)
+    ax.set_xticks(range(len(scenarios)), [(labels or {}).get(s, s) for s in scenarios])
     _finish(plt, fig, ax, path, title, ylabel, legend_below=True)
 
 
-def plot_mean_wait(summary: dict, path) -> None:
-    _grouped_bars(summary, "mean_wait", path, "Mittlere Wartezeit je Szenario (Balken: Streuung über die Test-Seeds)",
-                  "Mittlere Wartezeit (s)", error_key="mean_wait_std")
+def plot_mean_wait(summary: dict, path, labels: dict[str, str] | None = None) -> None:
+    _grouped_bars(summary, "mean_wait", path,
+                  f"Mittlere Wartezeit je Szenario (Fehlerbalken: Standardabweichung über die "
+                  f"{_seed_count(summary)}Test-Seeds)", "Mittlere Wartezeit (s)", error_key="mean_wait_std",
+                  labels=labels)
 
 
-def plot_fairness(summary: dict, path) -> None:
-    _grouped_bars(summary, "max_lane_wait", path,
-                  "Längste Wartezeit einer Zufahrt (Maximum über alle Test-Seeds)",
-                  "Längste Wartezeit (s)")
+def plot_fairness(summary: dict, path, labels: dict[str, str] | None = None, max_wait: int | None = None) -> None:
+    """Longest wait per direction: one panel per scenario, Nord/Süd and Ost/West side by side per controller."""
+    plt = _pyplot()
+    scenarios = list(summary)
+    fig, axes = plt.subplots(1, len(scenarios), figsize=(4.8 * len(scenarios), 5), sharey=True, squeeze=False)
+    width = 0.4
+    for ax, scenario in zip(axes[0], scenarios):
+        controllers = list(summary[scenario])
+        x = range(len(controllers))
+        for offset, key, label, color, hatch in ((-width / 2, "max_wait_ns", "Nord/Süd", NORTH_SOUTH, ""),
+                                                 (width / 2, "max_wait_ow", "Ost/West", EAST_WEST, "///")):
+            bars = ax.bar([i + offset for i in x], [summary[scenario][c][key] for c in controllers], width * 0.92,
+                          label=label, color=color, hatch=hatch, edgecolor=INK, linewidth=0.6)
+            ax.bar_label(bars, padding=1, fontsize=7, color=INK, zorder=4,  # readable where the 90 s line crosses
+                         bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.4})
+        if max_wait is not None:
+            ax.axhline(max_wait, color=MUTED, linewidth=1.2, linestyle="--",
+                       label=f"Wartezeit-Schutz greift ab {max_wait} s")
+        agent_index, names = 0, []
+        for controller in controllers:
+            names.append(_style(controller, agent_index)[0])
+            agent_index += controller.startswith("agent_run")
+        ax.set_xticks(list(x), names, rotation=40, ha="right")
+        ax.set_title((labels or {}).get(scenario, scenario), color=INK)
+        ax.tick_params(colors=MUTED)
+        ax.grid(axis="y", color=GRID, linewidth=0.8)
+        ax.set_axisbelow(True)
+        for side in ("top", "right"):
+            ax.spines[side].set_visible(False)
+    axes[0][0].set_ylabel("Längste Wartezeit (s)", color=MUTED)
+    fig.suptitle(f"Längste Wartezeit je Richtung (Maximum über alle {_seed_count(summary)}Test-Seeds "
+                 "und beide Zufahrten der Achse)", color=INK)
+    first = axes[0][0]
+    handles = [*first.containers, *first.get_lines()]  # directions first, then the guard threshold
+    fig.legend(handles, [h.get_label() for h in handles], loc="upper center", bbox_to_anchor=(0.5, 0.0),
+               ncol=len(handles), frameon=False, labelcolor=INK)
+    fig.tight_layout()
+    fig.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(fig)

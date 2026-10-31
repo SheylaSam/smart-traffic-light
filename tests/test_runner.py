@@ -24,6 +24,17 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(m.p95_wait, 10)
         self.assertEqual(m.lane_max_wait, (0, 0, 10, 0))
 
+    def test_lane_waits_and_arrivals_include_waiting_vehicles(self):
+        # one arrival per second on Nord and Ost, Nord/Süd stays green, 2 s startup loss:
+        # Nord: v1..v8 depart after 2 s each, v9 and v10 still wait 2 s and 1 s -> 8 * 2 + 2 + 1 = 19
+        # Ost: never green, waits 10, 9, ..., 1 -> 55
+        rules = SimulationConfig((0, 0, 0, 0), max_green=10**6, max_wait=10**6, startup_loss=2)
+        m = run_episode(Hold(), Scenario("s", "S", 10, ((10, (1, 0, 1, 0)),)), 0, rules)
+        self.assertEqual(m.lane_total_wait, (19, 0, 55, 0))
+        self.assertEqual(m.lane_arrived, (10, 0, 10, 0))
+        self.assertEqual((m.total_wait, m.arrived), (74, 20))
+        self.assertEqual(m.lane_max_wait, (2, 0, 10, 0))
+
     def test_same_seed_same_metrics(self):
         s = load_scenarios()["normal"].truncated(300)
         self.assertEqual(run_episode(FixedTimeAgent(10), s, 1000), run_episode(FixedTimeAgent(10), s, 1000))
@@ -40,7 +51,8 @@ class RunnerTests(unittest.TestCase):
     def test_as_dict_lists_all_fields(self):
         m = run_episode(Hold(), Scenario("s", "S", 10, ((10, (0, 0, 1, 0)),)), 0, NO_RULES)
         self.assertEqual(set(m.as_dict()), {"mean_wait", "total_wait", "p95_wait", "lane_max_wait",
-                                            "guard_interventions", "departed", "residual_queue", "arrived"})
+                                            "guard_interventions", "departed", "residual_queue", "arrived",
+                                            "lane_total_wait", "lane_arrived"})
         self.assertEqual(m.as_dict()["total_wait"], 55)
 
 

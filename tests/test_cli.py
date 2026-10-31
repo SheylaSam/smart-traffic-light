@@ -105,9 +105,14 @@ class CliTests(unittest.TestCase):
         self.assertEqual(Path(path), Path(d, "figs", "nested", "lernkurve.png"))
         self.assertEqual(Path(wait.call_args[0][1]), Path(d, "figs", "nested", "wartezeit.png"))
         self.assertEqual(Path(fair.call_args[0][1]), Path(d, "figs", "nested", "fairness.png"))
+        labels = {"normal": "Normaler Verkehr", "rushhour_ns": "Rushhour Nord–Süd", "rushhour_ow": "Rushhour Ost–West"}
+        self.assertEqual(wait.call_args.kwargs["labels"], labels)  # German labels from the scenario files
+        self.assertEqual(fair.call_args.kwargs["labels"], labels)
+        self.assertEqual(fair.call_args.kwargs["max_wait"], 90)
         text = Path(d, "figs", "nested", "summary.md").read_text(encoding="utf-8")
         self.assertIn("Demo-Agent", text)
-        self.assertIn("rushhour_ns", text)
+        self.assertIn("| Rushhour Nord–Süd |", text)
+        self.assertIn("von 1)", text)  # win count next to the win rate, one seed here
 
     @unittest.skipUnless(importlib.util.find_spec("matplotlib"), "matplotlib fehlt")
     def test_evaluate_writes_real_figures(self):
