@@ -22,7 +22,7 @@ Jedes Widget spielt die ersten 15 simulierten Minuten (900 s) des gewählten Lau
 
 ## Offline und als Rückfallebene
 
-Jede Datei enthält Player und Replay-Daten und braucht keinen Server. Ein Doppelklick genügt; sie läuft in jedem aktuellen Browser auch ohne Internet. Die einzige externe Ressource ist die Schrift Lato von Google Fonts: Ohne Internet weicht der Browser auf Helvetica Neue oder Arial aus, an Aufbau und Zahlen ändert sich nichts. Damit sind die vier Dateien auch die Rückfallebene für den Präsentationstag, falls Hazu oder das Netz ausfällt.
+Jede Datei enthält Player und Replay-Daten und braucht keinen Server. Ein Doppelklick genügt: Sie läuft als Datei ohne Server. Die einzige externe Ressource ist die Schrift Lato von Google Fonts; ohne Internet fällt nur die Schrift auf Helvetica Neue oder Arial zurück. Die vier Dateien sind als Rückfallebene für den Präsentationstag gedacht, falls Hazu oder das Netz ausfällt; mit gesperrtem Netz oder am Beamer wurde das noch nicht erprobt.
 
 ## Welcher Seed wird gezeigt und warum
 
@@ -64,7 +64,13 @@ Hinweis zum Vorgehen; das Hochladen selbst gehört zum nächsten Arbeitspaket (H
   <a class="fr-file" data-artifact-expand="true" data-artifact-auto="true" href="<url>" target="_blank">index.html</a>
   ```
 
-- **In der Präsentation:** Auf der Folie kann das Widget mit `data-bleed="contain"` die ganze Bühne füllen. Die Widgets sind für 16:9 ausgelegt (z. B. 1280 × 720 px).
+- **In der Präsentation:** Auf der Folie kann das Widget die ganze Bühne füllen. Dafür bekommt der Link, der das Widget auf der Folie trägt (das Bühnenelement am Anfang der Folienbeschreibung), zusätzlich `data-bleed="contain"`. Die Inline-Einbettung in Listen- oder Leseansicht bleibt ohne dieses Attribut. Die Widgets sind für 16:9 ausgelegt (z. B. 1280 × 720 px).
+
+  ```html
+  <a class="fr-file" data-artifact-expand="true" data-artifact-auto="true" data-bleed="contain" href="<url>" target="_blank">index.html</a>
+  ```
+
+  Die genaue Platzierung ist beim Bau der Präsentation anhand der Hazu-Anleitung zu Präsentationsfolien zu bestätigen.
 - **Inline** (im Item selbst) hat das Widget etwa 750 × 422 px. Das Layout ist auf diese Grösse, auf die 16:9-Bühne und auf das Hochformat (ab 390 px Breite) ausgelegt.
 - **Vollbild:** Hazu kann das Widget auch im Vollbild öffnen.
 

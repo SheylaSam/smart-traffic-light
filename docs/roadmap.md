@@ -19,4 +19,4 @@
 - [ ] Grenzen, Ethik und Fazit für die Präsentation und den Bericht ausarbeiten
 - [ ] Optional: Szenario `wechsel` (erst Nord–Süd-, dann Ost–West-lastig)
 
-Nächste Pakete sind die Hazu-Präsentation (die Widgets dort hochladen und einbetten) und der lokale Server mit frischen Läufen. Mögliche Aufteilung für zwei Personen: Server und Rückfallebene / Präsentation und Texte. Schnittstellen und Ergebnisinterpretation gemeinsam bearbeiten.
+Nächste Pakete sind die Hazu-Präsentation (die Widgets dort hochladen und einbetten) und der lokale Server mit frischen Läufen. Mögliche Aufteilung für zwei Personen: Server mit frischen Läufen (Issue #17) und Erprobung der Rückfallebene am Beamer / Präsentation und Texte. Schnittstellen und Ergebnisinterpretation gemeinsam bearbeiten.

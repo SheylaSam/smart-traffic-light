@@ -64,7 +64,7 @@ smart-traffic evaluate --episode-seconds 120 --max-seeds 2 --models outputs/prob
 
 ## Präsentations-Widgets
 
-Für die Hazu-Präsentation gibt es pro Kapitel ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft ohne Server und ohne Internet direkt im Browser (nur die Schrift Lato kommt, wenn möglich, von Google Fonts). Was die Kapitel zeigen, welcher Seed warum gewählt wurde und wie die Widgets in Hazu eingebettet werden, steht in [docs/widget/README.md](docs/widget/README.md).
+Für die Hazu-Präsentation gibt es pro Kapitel ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft als Datei ohne Server direkt im Browser; ohne Internet fällt nur die Schrift Lato (sonst von Google Fonts) auf Helvetica Neue oder Arial zurück. Was die Kapitel zeigen, welcher Seed warum gewählt wurde und wie die Widgets in Hazu eingebettet werden, steht in [docs/widget/README.md](docs/widget/README.md).
 
 ## Struktur
 
