@@ -1,0 +1,6 @@
+{
+  "name": "normal",
+  "label": "Normaler Verkehr",
+  "duration": 3600,
+  "phases": [{"until": 3600, "rates": [0.13, 0.13, 0.13, 0.13]}]
+}
