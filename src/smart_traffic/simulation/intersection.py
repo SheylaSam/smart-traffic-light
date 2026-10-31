@@ -50,7 +50,10 @@ class Intersection:
         self.departed_wait = 0
         self.max_wait = 0
         self.arrival_rates = list(config.arrival_rates)
+        # Interventions: every forced switch counts once; refused switch requests count at most once per green
+        # phase, so the number does not depend on how often a controller repeats its request.
         self.guard_interventions = 0
+        self._refusal_counted = False
         self.lane_max_wait = [0] * 4
         self.departed_waits = []
         self.lane_departed = [0] * 4
@@ -87,8 +90,11 @@ class Intersection:
             guard_hold = oldest_green >= cfg.max_wait and oldest_green > oldest_red
             switch = (action == 1 or guard_switch or max_green_due) and not guard_hold
             if self.green_elapsed >= cfg.min_green:
-                if (guard_switch and action == 0 and not max_green_due) or (guard_hold and action == 1):
+                if guard_switch and action == 0 and not max_green_due:
                     self.guard_interventions += 1
+                elif guard_hold and action == 1 and not self._refusal_counted:
+                    self.guard_interventions += 1
+                    self._refusal_counted = True
                 if switch:
                     self.clearance_remaining = cfg.clearance
 
@@ -99,6 +105,7 @@ class Intersection:
             if self.clearance_remaining == 0:
                 self.green_axis = 1 - self.green_axis
                 self.green_elapsed = 0
+                self._refusal_counted = False
         else:
             self.last_phase = "green"
             for i in ((0, 1) if self.green_axis == 0 else (2, 3)):

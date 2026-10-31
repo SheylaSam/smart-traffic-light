@@ -46,6 +46,30 @@ class RuleTests(unittest.TestCase):
         self.assertEqual(env.clearance_remaining, 0)
         self.assertEqual(env.guard_interventions, 1)
 
+    def test_blocked_requests_count_once_per_green_phase(self):
+        env = Intersection(SimulationConfig((0, 0, 0, 0), max_wait=10, startup_loss=0))
+        env.lanes[0].extend(Vehicle(i, waited=20) for i in range(1, 11))  # long waiters keep green on N/S
+        env.lanes[2].append(Vehicle(99, waited=3))
+        env.green_elapsed = 5
+        for _ in range(4):  # the controller asks four times in a row, the guard refuses every time
+            env.step(1)
+            self.assertEqual(env.clearance_remaining, 0)
+        self.assertEqual(env.guard_interventions, 1)
+        env.lanes[0].clear()
+        env.lanes[2][0].waited = 10  # now the red side has waited long enough: forced switch, counted once more
+        env.step(0)
+        self.assertGreater(env.clearance_remaining, 0)
+        self.assertEqual(env.guard_interventions, 2)
+        env.step(0); env.step(0)
+        self.assertEqual((env.green_axis, env.clearance_remaining), (1, 0))
+        env.lanes[2].extend(Vehicle(i, waited=20) for i in range(100, 110))
+        env.lanes[0].append(Vehicle(200, waited=3))
+        env.green_elapsed = 5
+        for _ in range(3):  # a new green phase may count a refused request again, once
+            env.step(1)
+            self.assertEqual(env.clearance_remaining, 0)
+        self.assertEqual(env.guard_interventions, 3)
+
     def test_wait_guard_bounds_adversarial_controller(self):
         favor_major = lambda e: 0 if e.green_axis == 0 else int(e.green_elapsed >= 5)
         for seed in (0, 1, 2):
