@@ -10,9 +10,9 @@ Kann eine lernende Ampel die durchschnittliche Wartezeit gegenüber einer sinnvo
 
 Eine Kreuzung mit vier Zufahrten, zunächst ausschliesslich Geradeausverkehr. Die beiden gegenüberliegenden Zufahrten werden jeweils gemeinsam freigegeben. Mindestgrün (5 s), Räumung (3 s), Maximalgrün (60 s), Wartezeit-Schutz (90 s) und Anfahrverlust (2 s) sind feste Regeln, die nicht gelernt werden und für jede Steuerung gelten.
 
-Das Repository enthält eine diskrete Warteschlangensimulation mit individueller Wartezeitmessung, Szenarien als JSON, eine Gym-artige Umgebung (`reset`/`step`), einen tabellarischen Q-Learning-Agenten mit Training und Lernkurve, drei Vergleichssteuerungen (Tagesplan, bester fester Plan je Szenario, verkehrsabhängige Faustregel), eine Auswertung über viele Seeds mit Grafiken und eine interaktive Browseransicht. Alle Zahlen lassen sich mit einem Befehl aus Seeds neu erzeugen; die Ergebnisse und die Prüfung gegen die Erfolgskriterien stehen in [docs/results/README.md](docs/results/README.md).
+Das Repository enthält eine diskrete Warteschlangensimulation mit individueller Wartezeitmessung, Szenarien als JSON, eine Gym-artige Umgebung (`reset`/`step`), einen tabellarischen Q-Learning-Agenten mit Training und Lernkurve, drei Vergleichssteuerungen (Tagesplan, bester fester Plan je Szenario, verkehrsabhängige Faustregel), eine Auswertung über viele Seeds mit Grafiken, eine interaktive Browseransicht und vier Präsentations-Widgets (Replays der festen gegen die lernende Ampel, siehe [Präsentations-Widgets](#präsentations-widgets)). Alle Zahlen lassen sich mit einem Befehl aus Seeds neu erzeugen; die Ergebnisse und die Prüfung gegen die Erfolgskriterien stehen in [docs/results/README.md](docs/results/README.md).
 
-Noch offen sind der Replay-Export, das Widget für die Präsentation und die Hazu-Präsentation selbst (siehe [docs/roadmap.md](docs/roadmap.md)). Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung.
+Noch offen sind der lokale Server mit frisch berechneten Läufen (Issue #17) und die Hazu-Präsentation selbst (siehe [docs/roadmap.md](docs/roadmap.md)). Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung.
 
 ## Schnellstart
 
@@ -37,18 +37,22 @@ Kennzahlen: Durchsatz, aktuelle Warteschlangen, mittlere Wartezeit abgefahrener 
 
 ## Training und Auswertung
 
-Drei Schritte, die aufeinander aufbauen. Alle Standardwerte (Gewichte, Raster, Seeds, Episodenzahl) sind festgelegt; die Schritte lassen sich auch einzeln wiederholen:
+Fünf Schritte, die aufeinander aufbauen. Alle Standardwerte (Gewichte, Raster, Seeds, Episodenzahl) sind festgelegt; die Schritte lassen sich auch einzeln wiederholen:
 
 ```bash
 smart-traffic tune                             # feste Pläne einstellen -> models/plans.json
 smart-traffic train                            # 5 Trainingsläufe -> models/run<SEED>/, models/training.json
 smart-traffic evaluate --figures docs/results  # 50 Test-Seeds -> outputs/evaluation/, Grafiken und summary.md
-bash scripts/reproduce.sh                      # alle drei Schritte nacheinander
+smart-traffic export-replays                   # vier Kapitel-Replays -> outputs/replays/ (braucht evaluate)
+smart-traffic build-widget                     # vier eigenständige Widgets -> docs/widget/
+bash scripts/reproduce.sh                      # alle fünf Schritte nacheinander
 ```
 
 - `tune` sucht per Rastersuche auf den Validierungs-Seeds 1000–1019 den besten festen Plan: den **Tagesplan** (ein Plan für alle Szenarien, gewichtet 0.75 normal / 0.125 Rushhour Nord–Süd / 0.125 Rushhour Ost–West) und je Szenario einen **besten Plan**.
 - `train` trainiert je Lauf-Seed (Standard 1–5) einen Agenten über 500 Episoden mit zufällig gezogenem Szenario. Gespeichert werden die Q-Tabellen nach 0, 50 und 500 Episoden (`q_ep0000.json`, `q_ep0050.json`, `q_ep0500.json`) und die Lernkurve (`curve.json`). Die letzte Episode wird immer gespeichert. `models/training.json` beschreibt den fertigen Lauf; bricht ein Training ab, bleibt keine solche Datei zurück.
 - `evaluate` vergleicht Tagesplan, bester Plan, Faustregel und die Agenten der Läufe aus `training.json` (jeweils der Stand nach der letzten Episode) auf den Test-Seeds 2000–2049. Jede Episode bekommt eine frisch geladene Steuerung. Die Test-Seeds werden nie zum Einstellen oder Trainieren verwendet. `--figures ORDNER` schreibt zusätzlich drei PNG-Grafiken und `summary.md`; die Rohdaten (`rows.json`, `summary.json`) landen in `outputs/evaluation/` und werden nicht versioniert.
+- `export-replays` erzeugt aus den gespeicherten Modellen und der Auswertung vier Kapitel-Dateien (`kapitel-1.json` bis `kapitel-4.json`) in `outputs/replays/` (nicht versioniert): je Kapitel den typischen Test-Seed nach der Median-Regel, das Replay der festen und der lernenden Ampel mit denselben Autos und die Zahlen dazu. Es wird nichts neu trainiert. `--seconds` verkürzt die Replays (Standard: 900 s).
+- `build-widget` setzt die Kapitel-Dateien in den Player `src/smart_traffic/replay/player.html` ein und schreibt `docs/widget/kapitel-1.html` bis `kapitel-4.html` (versioniert, je unter 1 MB).
 
 Für einen schnellen Probelauf, der `models/` und `docs/results/` nicht berührt (die Zahlen sind nicht vergleichbar mit dem Gesamtlauf):
 
@@ -57,6 +61,10 @@ smart-traffic tune --episode-seconds 120 --max-seeds 2 --out outputs/probe/plans
 smart-traffic train --episode-seconds 120 --max-seeds 2 --episodes 20 --checkpoints 0 10 --out outputs/probe
 smart-traffic evaluate --episode-seconds 120 --max-seeds 2 --models outputs/probe --out outputs/probe/evaluation
 ```
+
+## Präsentations-Widgets
+
+Für die Hazu-Präsentation gibt es pro Kapitel ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft ohne Server und ohne Internet direkt im Browser (nur die Schrift Lato kommt, wenn möglich, von Google Fonts). Was die Kapitel zeigen, welcher Seed warum gewählt wurde und wie die Widgets in Hazu eingebettet werden, steht in [docs/widget/README.md](docs/widget/README.md).
 
 ## Struktur
 
@@ -68,11 +76,13 @@ src/smart_traffic/
   training/         # Trainingsschleife mit Zwischenständen und Lernkurve
   evaluation/       # Rastersuche, Testläufe, Kennzahlen, Grafiken
   visualization/    # Lokaler HTTP-Server und Browseransicht
-  cli.py            # Befehle simulate, tune, train, evaluate
+  replay/           # Replay-Aufzeichnung, Kapitel-Export und Widget-Bau (Player-Vorlage player.html)
+  cli.py            # Befehle simulate, tune, train, evaluate, export-replays, build-widget
 configs/            # Hinweise zu den Szenarien
 models/             # Pläne, Q-Tabellen und Lernkurven des Gesamtlaufs (versioniert)
 docs/results/       # Ergebnisse: README mit Prüfung der Erfolgskriterien, summary.md, Grafiken
-scripts/            # reproduce.sh: tune, train und evaluate nacheinander
+docs/widget/        # Die vier Kapitel-Widgets (kapitel-1.html bis kapitel-4.html) und ihre Anleitung
+scripts/            # reproduce.sh: tune, train, evaluate, export-replays und build-widget nacheinander
 notebooks/          # Explorative Analysen; Kernlogik bleibt in src/
 tests/              # Tests für Regeln, Umgebung, Lernalgorithmus, Auswertung und CLI
 docs/               # Modellannahmen, Roadmap, Spec und Umsetzungsplan

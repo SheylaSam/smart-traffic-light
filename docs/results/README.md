@@ -6,6 +6,8 @@ Dieses Dokument hält den ersten vollständigen Lauf fest: was gerechnet wurde, 
 
 Nach der Durchsicht des Laufs wurde nur `smart-traffic evaluate --figures docs/results` noch einmal ausgeführt, um die Wartezeiten **je Richtung** (Nord/Süd und Ost/West) auszuweisen; vorher stand nur das Maximum über alle vier Zufahrten im Bericht. Pläne und Q-Tabellen in `models/` sind unverändert, und alle vorher berichteten Zahlen sind gleich geblieben (mittlere Wartezeiten, Verbesserungen, Gewinnquoten, Demo-Agent, Eingriffe). Ausserdem zählt der Wartezeit-Schutz einen abgelehnten Wechselwunsch jetzt höchstens einmal je Grünphase statt einmal je abgelehnter Sekunde; auf den Test-Seeds ändert das keine Zahl. Geändert hat sich die Deutung der längsten Wartezeit in der Rushhour, siehe [Fairness im Detail](#fairness-im-detail).
 
+Die Demo-Läufe für die Präsentation (je Kapitel ein typischer Test-Seed, als Widgets mit Replays) stehen in [../widget/README.md](../widget/README.md). `scripts/reproduce.sh` führt seither nach `evaluate` zusätzlich `export-replays` und `build-widget` aus; an den Zahlen dieses Berichts ändert das nichts.
+
 ## Kurzfassung
 
 - Von den sechs Kriteriengruppen aus Spec 8 sind **Rushhour, Normal und Fairness erfüllt, die Ehrlichkeit ist berichtet** (Abstände zu bestem Plan und Faustregel stehen unten), die **Reproduzierbarkeit** ist für Zahlen und Grafiken erfüllt (Replays und CI-Lauf offen). **Die Präsentation ist noch offen:** Hazu, Beamer und lokale Rückfallebene sind nicht Teil dieses Laufs.
