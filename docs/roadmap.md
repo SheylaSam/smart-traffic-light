@@ -12,10 +12,11 @@
 - [x] Tagesplan und besten Plan je Szenario auf Validierungsdaten abstimmen
 - [x] Reproduzierbare Experimente über mehrere Seeds ausführen (`smart-traffic tune | train | evaluate`, `scripts/reproduce.sh`)
 - [x] Gesamtlauf, Ergebnisse und Prüfung der Erfolgskriterien dokumentieren ([docs/results/README.md](results/README.md))
-- [ ] Replay-Export: Demo-Läufe als JSON (Spec 6.7)
-- [ ] Widget: zwei Simulationen mit identischen Ankünften nebeneinander abspielen (Spec 6.8)
+- [x] Replay-Export: Demo-Läufe als JSON (Spec 6.7), `smart-traffic export-replays`
+- [x] Widget: zwei Simulationen mit identischen Ankünften nebeneinander abspielen (Spec 6.8), `smart-traffic build-widget`, vier Kapitel-Widgets in [docs/widget/](widget/README.md)
+- [ ] Soll (Spec 6.8), Issue #17: lokaler Server mit frisch berechneten Läufen für beliebige Seeds, derselbe Player
 - [ ] Hazu-Präsentation mit den vier Kapiteln (Spec 4)
 - [ ] Grenzen, Ethik und Fazit für die Präsentation und den Bericht ausarbeiten
 - [ ] Optional: Szenario `wechsel` (erst Nord–Süd-, dann Ost–West-lastig)
 
-Nächste Pakete sind Replay-Export, Widget und die Hazu-Präsentation. Mögliche Aufteilung für zwei Personen: Replay und Widget / Präsentation und Texte. Schnittstellen und Ergebnisinterpretation gemeinsam bearbeiten.
+Nächste Pakete sind die Hazu-Präsentation (die Widgets dort hochladen und einbetten) und der lokale Server mit frischen Läufen. Mögliche Aufteilung für zwei Personen: Server mit frischen Läufen (Issue #17) und Erprobung der Rückfallebene am Beamer / Präsentation und Texte. Schnittstellen und Ergebnisinterpretation gemeinsam bearbeiten.

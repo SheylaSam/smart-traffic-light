@@ -59,6 +59,9 @@ class CliTests(unittest.TestCase):
         summary = json.loads(Path(d, "eval", "summary.json").read_text())
         self.assertIn(summary["demo_run"], (1, 2))
         self.assertEqual(summary["baseline"], "tagesplan")
+        self.assertEqual(summary["seeds"], [2000, 2001])
+        self.assertEqual(summary["episode_seconds"], 120)
+        self.assertIsInstance(summary["curve_baseline"], float)
         self.assertEqual(set(summary["summary"]["normal"]),
                          {"tagesplan", "bester_plan", "faustregel", "agent_run1", "agent_run2"})
         rows = json.loads(Path(d, "eval", "rows.json").read_text())
@@ -100,6 +103,10 @@ class CliTests(unittest.TestCase):
         waits = [run_episode(tagesplan, scenario, s).mean_wait for s in (1000, 1001)]
         (given_curves, baseline_wait, path), _ = curves.call_args
         self.assertAlmostEqual(baseline_wait, sum(waits) / 2)
+        saved = json.loads(Path(d, "eval4", "summary.json").read_text())
+        self.assertEqual(saved["curve_baseline"], baseline_wait)  # one value for figure and replay export
+        self.assertEqual(saved["seeds"], [2000])
+        self.assertEqual(saved["episode_seconds"], 60)
         self.assertEqual(sorted(given_curves), [1, 2])
         self.assertEqual([episode for episode, _ in given_curves[1]], [0, 2])
         self.assertEqual(Path(path), Path(d, "figs", "nested", "lernkurve.png"))
@@ -247,6 +254,120 @@ class CliTests(unittest.TestCase):
             self.assertEqual(code, 2)
             self.assertIn("training.json", err)
             self.assertIn("smart-traffic train", err)
+
+    def test_evaluate_writes_the_curve_baseline_without_figures(self):
+        d = self.models
+        quiet(["evaluate", "--models", d, "--out", f"{d}/eval6", *QUICK])
+        saved = json.loads(Path(d, "eval6", "summary.json").read_text())
+        plan = json.loads(Path(d, "plans.json").read_text())["tagesplan"]
+        scenario = load_scenarios()["rushhour_ns"].truncated(120)  # the training's own setting, not this evaluation's
+        waits = [run_episode(FixedTimeAgent(plan["green_ns"], plan["green_ow"]), scenario, s).mean_wait
+                 for s in (1000, 1001)]
+        self.assertAlmostEqual(saved["curve_baseline"], sum(waits) / 2)
+        quiet(["evaluate", "--models", d, "--out", f"{d}/eval7", "--episode-seconds", "60", "--max-seeds", "1"])
+        other = json.loads(Path(d, "eval7", "summary.json").read_text())
+        self.assertEqual(other["curve_baseline"], saved["curve_baseline"])
+        self.assertEqual((other["seeds"], other["episode_seconds"]), ([2000], 60))
+        quiet(["evaluate", "--models", d, "--out", f"{d}/eval8", "--max-seeds", "1", "--episode-seconds", "300"])
+        self.assertEqual(json.loads(Path(d, "eval8", "summary.json").read_text())["episode_seconds"], 300)
+
+    def test_export_replays_writes_four_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            quiet(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            out = Path(d, "nested", "replays")
+            quiet(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval", "--out", str(out),
+                   "--seconds", "30"])
+            self.assertEqual(sorted(p.name for p in out.iterdir()), [f"kapitel-{n}.json" for n in (1, 2, 3, 4)])
+            for number in (1, 2, 3, 4):
+                text = out.joinpath(f"kapitel-{number}.json").read_text(encoding="utf-8")
+                chapter = json.loads(text)
+                self.assertEqual(chapter["chapter"], number)
+                self.assertEqual(chapter["duel"][0]["replay"]["seconds"], 30)
+                self.assertEqual(text, json.dumps(chapter, separators=(",", ":"), ensure_ascii=False))  # compact
+
+    def test_export_replays_defaults_to_the_presentation_length(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch("smart_traffic.cli.build_chapters", return_value=[]) as fake:
+            quiet(["export-replays", "--out", d])
+            self.assertEqual(fake.call_args.kwargs["seconds"], 900)
+            self.assertEqual(Path(fake.call_args[0][0]), Path("models"))
+            self.assertEqual(Path(fake.call_args[0][1]), Path("outputs/evaluation"))
+
+    def test_export_replays_needs_evaluation(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            code, err = fails(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval",
+                               "--out", f"{d}/replays"])
+            self.assertEqual(code, 2)
+            self.assertIn("evaluate", err)
+            self.assertIn("summary.json", err)
+            self.assertFalse(Path(d, "replays").exists())
+
+    def test_export_replays_refuses_a_stale_evaluation(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            quiet(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            shutil.copytree(models / "run2", models / "run3")
+            manifest = json.loads(models.joinpath("training.json").read_text())
+            manifest["runs"].append(3)
+            models.joinpath("training.json").write_text(json.dumps(manifest))  # trained again, not evaluated again
+            code, err = fails(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval",
+                               "--out", f"{d}/replays", "--seconds", "30"])
+            self.assertEqual(code, 2)
+            self.assertIn("summary.json", err)  # the stale run list is named, not just any usage error
+            self.assertIn("smart-traffic evaluate", err)
+            self.assertFalse(Path(d, "replays").exists())
+
+    def test_export_replays_refuses_plans_tuned_again_after_evaluate(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            quiet(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            evaluated = json.loads(models.joinpath("plans.json").read_text())["tagesplan"]
+            quiet(["tune", "--out", str(models / "plans.json"), "--coarse-step", "30", *QUICK])
+            self.assertNotEqual(json.loads(models.joinpath("plans.json").read_text())["tagesplan"], evaluated)
+            code, err = fails(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval",
+                               "--out", f"{d}/replays", "--seconds", "30"])
+            self.assertEqual(code, 2)
+            self.assertIn("tagesplan", err)  # the controller whose episode no longer matches is named
+            self.assertIn("passt nicht zu rows.json – erneut `smart-traffic evaluate` ausführen", err)
+            self.assertFalse(Path(d, "replays").exists())
+
+    def test_export_replays_without_training_names_the_missing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, err = fails(["export-replays", "--models", d, "--evaluation", d, "--out", f"{d}/replays"])
+            self.assertEqual(code, 2)
+            self.assertIn("fehlt", err)
+            self.assertEqual(fails(["export-replays", "--seconds", "0"])[0], 2)
+
+    def test_build_widget_from_export(self):
+        with tempfile.TemporaryDirectory() as d:
+            models = self.copy_models(d)
+            quiet(["evaluate", "--models", str(models), "--out", f"{d}/eval", *QUICK])
+            quiet(["export-replays", "--models", str(models), "--evaluation", f"{d}/eval", "--out", f"{d}/replays",
+                   "--seconds", "30"])
+            out = Path(d, "site", "widget")
+            quiet(["build-widget", "--replays", f"{d}/replays", "--out", str(out)])
+            self.assertEqual(sorted(p.name for p in out.iterdir()), [f"kapitel-{n}.html" for n in (1, 2, 3, 4)])
+            for number in (1, 2, 3, 4):
+                path = out / f"kapitel-{number}.html"
+                self.assertLess(path.stat().st_size, 1_000_000)
+                html = path.read_text(encoding="utf-8")
+                data = html.split('<script id="replay-data" type="application/json">', 1)[1].split("</script>", 1)[0]
+                chapter = json.loads(Path(d, "replays", f"kapitel-{number}.json").read_text(encoding="utf-8"))
+                self.assertEqual(json.loads(data), chapter)
+
+    def test_build_widget_defaults_to_the_documented_folders(self):
+        with mock.patch("smart_traffic.cli.write_widgets", return_value=[]) as fake:
+            quiet(["build-widget"])
+        self.assertEqual([Path(p) for p in fake.call_args[0]], [Path("outputs/replays"), Path("docs/widget")])
+
+    def test_build_widget_needs_exported_replays(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, err = fails(["build-widget", "--replays", d, "--out", f"{d}/widget"])
+            self.assertEqual(code, 2)
+            self.assertIn("kapitel-*.json", err)  # the missing input is named, not just any usage error
+            self.assertIn("smart-traffic export-replays", err)
+            self.assertFalse(Path(d, "widget").exists())
 
     def test_simulate_keeps_old_output(self):
         out = io.StringIO()

@@ -22,4 +22,5 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "smart_traffic" = ["scenarios/*.json"]
+"smart_traffic.replay" = ["player.html"]
 "smart_traffic.visualization" = ["static/*"]
