@@ -30,6 +30,8 @@ class Observation:
     green_axis: int
     green_elapsed: int
     clearance_remaining: int
+    # Experiment 2 (additive): wait of the front vehicle per approach; the Lauf-1 state encoding ignores it.
+    oldest_wait: tuple[int, int, int, int] = (0, 0, 0, 0)
 
 
 @dataclass
@@ -68,7 +70,12 @@ class Intersection:
 
     def observe(self) -> Observation:
         return Observation(tuple(self.queues), self.green_axis,
-                           self.green_elapsed, self.clearance_remaining)
+                           self.green_elapsed, self.clearance_remaining,
+                           tuple(lane[0].waited if lane else 0 for lane in self.lanes))
+
+    def count_waiting_longer_than(self, seconds: int) -> int:
+        """Vehicles still waiting whose wait exceeds `seconds` (Experiment 2, fairness penalty)."""
+        return sum(1 for lane in self.lanes for v in lane if v.waited > seconds)
 
     def step(self, action: int) -> tuple[Observation, float]:
         if action not in (0, 1):

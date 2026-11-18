@@ -1,0 +1,13 @@
+{
+  "variant": "A",
+  "label": "A · 2000 Episoden",
+  "kind": "tabular",
+  "episodes": 2000,
+  "runs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

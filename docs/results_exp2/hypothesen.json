@@ -1,0 +1,32 @@
+[
+  {
+    "nr": "H1",
+    "hypothese": "Längeres Training stabilisiert die Lernkurve.",
+    "erfuellt": true,
+    "detail": "Spanne der Lernkurve im letzten Viertel: Lauf 1 4,85 s, A 4,55 s"
+  },
+  {
+    "nr": "H2",
+    "hypothese": "Längeres Training reicht, um die Faustregel zu schlagen.",
+    "erfuellt": false,
+    "detail": "Rushhour Nord–Süd: 4 von 5 Läufen besser als die Faustregel; Rushhour Ost–West: 3 von 5 Läufen besser als die Faustregel"
+  },
+  {
+    "nr": "H3",
+    "hypothese": "Die Fairness-Strafe senkt die längste Wartezeit auf der Nebenstrasse.",
+    "erfuellt": false,
+    "detail": "Rushhour Nord–Süd: längste Wartezeit Nebenstrasse W 58,8 s, F10 69,6 s; Rushhour Ost–West: längste Wartezeit Nebenstrasse W 59,0 s, F10 67,0 s"
+  },
+  {
+    "nr": "H4",
+    "hypothese": "Fairness kostet wenig mittlere Wartezeit (F2 höchstens +5 % gegenüber W).",
+    "erfuellt": true,
+    "detail": "Rushhour Nord–Süd: mittlere Wartezeit W 6,88 s, F2 6,75 s (-1,8 %); Rushhour Ost–West: mittlere Wartezeit W 6,89 s, F2 6,78 s (-1,6 %)"
+  },
+  {
+    "nr": "H5",
+    "hypothese": "Ein DQN auf dem ungerundeten Zustand übertrifft die Tabelle und die Faustregel.",
+    "erfuellt": false,
+    "detail": "Rushhour Nord–Süd: 2 von 5 Läufen besser als A (Mittel), 3 von 5 besser als die Faustregel; Rushhour Ost–West: 3 von 5 Läufen besser als A (Mittel), 5 von 5 besser als die Faustregel"
+  }
+]

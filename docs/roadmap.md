@@ -18,5 +18,6 @@
 - [ ] Hazu-Präsentation mit den vier Kapiteln (Spec 4)
 - [ ] Grenzen, Ethik und Fazit für die Präsentation und den Bericht ausarbeiten
 - [ ] Optional: Szenario `wechsel` (erst Nord–Süd-, dann Ost–West-lastig)
+- [x] Experiment 2: Varianten A, W, F2, F10, D nach [Versuchsplan](experiments/exp2-versuchsplan.md), Ergebnisse in [results_exp2](results_exp2/README.md)
 
 Nächste Pakete sind die Hazu-Präsentation (die Widgets dort hochladen und einbetten) und der lokale Server mit frischen Läufen. Mögliche Aufteilung für zwei Personen: Server mit frischen Läufen (Issue #17) und Erprobung der Rückfallebene am Beamer / Präsentation und Texte. Schnittstellen und Ergebnisinterpretation gemeinsam bearbeiten.

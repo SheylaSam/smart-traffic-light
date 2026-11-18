@@ -23,3 +23,17 @@ def encode_state(obs: Observation, min_green: int) -> tuple[int, int, int, int]:
     red = sum(obs.queues) - green
     return (queue_bin(green), queue_bin(red),
             elapsed_bin(obs.green_elapsed, min_green), int(obs.clearance_remaining > 0))
+
+
+# Experiment 2: the red axis' longest wait in four classes (0–14, 15–29, 30–44, 45+ s).
+WAIT_BIN_EDGES = (15, 30, 45)
+
+
+def wait_bin(seconds: int) -> int:
+    return bisect_right(WAIT_BIN_EDGES, seconds)
+
+
+def encode_state_wait(obs: Observation, min_green: int) -> tuple[int, int, int, int, int]:
+    """Lauf-1 state plus the longest wait on the red axis, binned."""
+    r = 2 * (1 - obs.green_axis)
+    return encode_state(obs, min_green) + (wait_bin(max(obs.oldest_wait[r], obs.oldest_wait[r + 1])),)

@@ -1,0 +1,13 @@
+{
+  "variant": "D",
+  "label": "D · Deep Q-Network",
+  "kind": "dqn",
+  "episodes": 300,
+  "runs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}
