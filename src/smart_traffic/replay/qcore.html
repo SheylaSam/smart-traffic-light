@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-Core · Lernende Ampel</title>
+<style>/*FONTS*/</style>
+<style>
+:root {
+  --bg: #04060c; --panel: rgba(12, 20, 38, 0.72); --line: rgba(80, 160, 255, 0.22);
+  --text: #cfe6ff; --muted: #6f8bb0; --hold: #3de8ff; --switch: #ff4fd8;
+  --go: #2bff88; --stop: #ff3b5c; --amber: #ffb020;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --disp: "Orbitron", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --fs: clamp(12px, 1.2vw, 19px);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--mono); font-size: var(--fs); overflow: hidden; }
+body { background: radial-gradient(ellipse at 30% 20%, #0b1630 0%, var(--bg) 60%); }
+button { font: inherit; color: inherit; }
+.app { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100vh; padding: 0.6em 0.8em; gap: 0.6em; }
+header { display: flex; align-items: center; gap: 1.2em; flex-wrap: wrap; }
+.brand { font-family: var(--disp); font-weight: 700; letter-spacing: 0.18em; font-size: 1.35em; color: #fff; text-shadow: 0 0 12px var(--hold); white-space: nowrap; }
+.brand span { color: var(--switch); text-shadow: 0 0 12px var(--switch); }
+.playbar { display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; margin-left: auto; }
+.playbar .row > span.k { min-width: auto; margin: 0 0.2em 0 0.6em; }
+.metrics { position: absolute; left: 0.8em; right: 0.8em; bottom: 0.5em; z-index: 2; display: flex; gap: 0.6em 1.4em; flex-wrap: wrap; pointer-events: none; }
+.metrics .metric { align-items: flex-start; }
+.metric { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.metric b { font-family: var(--disp); font-size: 1.15em; color: #fff; font-weight: 500; }
+.metric small { color: var(--muted); font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.08em; }
+.metric.warn b { color: var(--amber); }
+.metric[hidden] { display: none; }
+.modes { display: flex; border: 1px solid var(--line); border-radius: 99px; padding: 3px; background: rgba(0, 0, 0, 0.35); }
+.mode { border: 0; background: transparent; border-radius: 99px; padding: 0.35em 1.1em; cursor: pointer; font-family: var(--disp); letter-spacing: 0.12em; font-size: 0.85em; color: var(--muted); }
+.mode.on { background: rgba(61, 232, 255, 0.18); color: #fff; box-shadow: 0 0 12px rgba(61, 232, 255, 0.4); }
+.mode[data-m=train].on { background: rgba(255, 176, 32, 0.18); box-shadow: 0 0 12px rgba(255, 176, 32, 0.45); }
+.wrap { display: contents; }
+.demobar { display: flex; align-items: center; gap: 1em; background: linear-gradient(90deg, rgba(255, 79, 216, 0.14), rgba(61, 232, 255, 0.1)); border: 1px solid rgba(255, 79, 216, 0.5); border-radius: 10px; padding: 0.5em 0.8em; }
+.demobar[hidden] { display: none; }
+.scene-no { font-family: var(--disp); color: var(--switch); font-size: 1.1em; white-space: nowrap; }
+.scene-text { flex: 1; display: grid; gap: 0.15em; }
+.scene-text b { font-family: var(--disp); letter-spacing: 0.1em; color: #fff; font-weight: 500; }
+.scene-text span { color: var(--text); }
+#demo-btn.on { border-color: var(--switch); color: #fff; box-shadow: 0 0 10px rgba(255, 79, 216, 0.4); }
+body.mode-train .drive-only { display: none !important; }
+body:not(.mode-train) .train-only { display: none !important; }
+.learn { display: flex; flex-direction: column; gap: 0.4em; flex: 1 1 auto; min-height: 0; }
+.ls { display: grid; grid-template-columns: 7.5em 1fr; gap: 0.15em 0.6em; font-size: 0.85em; align-items: baseline; }
+.ls span { color: var(--muted); }
+.ls .dice { color: var(--amber); font-style: normal; }
+.formula { font-size: 0.92em; background: rgba(0, 0, 0, 0.3); border: 1px solid var(--line); border-radius: 6px; padding: 0.4em 0.6em; }
+.formula b { color: #fff; } .formula .new { color: var(--amber); }
+.learn small { color: var(--muted); font-size: 0.82em; }
+.curvebox { position: relative; flex: 1 1 8em; min-height: 4.5em; }
+.curvebox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.prog { height: 0.5em; border-radius: 99px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--switch)); }
+.card b.v { color: #fff; font-weight: 600; font-size: 0.9em; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+main { display: grid; grid-template-columns: minmax(16em, 0.5fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0.8em; min-height: 0; }
+.panel { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 30px rgba(40, 120, 255, 0.06); }
+.panel h2 { position: absolute; top: 0.5em; left: 0.8em; margin: 0; font-family: var(--disp); font-weight: 500; font-size: 0.85em; letter-spacing: 0.16em; color: #9fb6d6; z-index: 2; pointer-events: none; }
+.stage { min-height: 0; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.brain { display: grid; grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); gap: 0.8em; min-height: 0; }
+body.mode-train .brain { grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr); }
+.land canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+.land canvas:active { cursor: grabbing; }
+.layers { position: absolute; left: 0.8em; top: 3.3em; display: flex; gap: 0.3em; z-index: 2; flex-wrap: wrap; max-width: 95%; }
+.chip { border: 1px solid var(--line); background: rgba(0, 0, 0, 0.35); border-radius: 99px; padding: 0.15em 0.6em; font-size: 0.82em; color: var(--muted); cursor: pointer; }
+.chip.on { color: #fff; border-color: var(--hold); box-shadow: 0 0 8px rgba(61, 232, 255, 0.5); }
+.chip.pinned { border-color: var(--amber); color: var(--amber); }
+.legend { position: absolute; left: 0.8em; bottom: 0.5em; right: 0.8em; font-size: 0.8em; color: var(--muted); z-index: 2; pointer-events: none; }
+.legend i { font-style: normal; color: var(--switch); } .legend u { text-decoration: none; color: var(--hold); }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: rgba(4, 8, 20, 0.92); border: 1px solid var(--hold); border-radius: 6px; padding: 0.4em 0.6em; font-size: 0.8em; display: none; max-width: 260px; }
+.mind { padding: 3.3em 0.9em 0.7em; display: flex; flex-direction: column; gap: 0.45em; min-height: 0; }
+.scale { position: relative; height: 2.2em; border-radius: 99px; background: linear-gradient(90deg, rgba(61, 232, 255, 0.28), rgba(255, 255, 255, 0.04) 50%, rgba(255, 79, 216, 0.28)); border: 1px solid var(--line); }
+.scale span { position: absolute; top: 50%; transform: translateY(-50%); font-family: var(--disp); font-size: 0.78em; letter-spacing: 0.14em; }
+.scale .l { left: 0.8em; color: var(--hold); } .scale .r { right: 0.8em; color: var(--switch); }
+.scale .mid { position: absolute; left: 50%; top: 15%; bottom: 15%; width: 1px; background: rgba(255, 255, 255, 0.25); }
+.needle { position: absolute; top: -12%; bottom: -12%; width: 4px; margin-left: -2px; border-radius: 2px; background: #fff; box-shadow: 0 0 12px #fff; left: 50%; }
+.costs { display: flex; justify-content: space-between; font-size: 0.82em; color: var(--muted); }
+.costs b { color: var(--text); font-weight: 600; }
+.verdict { font-size: 0.92em; min-height: 2.6em; }
+.verdict strong { font-family: var(--disp); letter-spacing: 0.12em; }
+.osc { position: relative; flex: 1 1 3.4em; min-height: 2.5em; }
+.osc canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@keyframes fadein { from { opacity: 0; transform: translateX(-6px); } }
+.controls { display: flex; flex-direction: column; gap: 0.6em; min-height: 0; overflow-y: auto; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.5em 0.7em 0.6em; display: grid; gap: 0.35em; align-content: start; }
+.card h3 { margin: 0; font-family: var(--disp); font-weight: 500; font-size: 0.82em; letter-spacing: 0.14em; color: #fff; }
+.card h3 em { font-style: normal; color: var(--hold); margin-right: 0.4em; }
+.card p { margin: 0; font-size: 0.82em; color: #8aa0c0; }
+.row { display: flex; flex-wrap: wrap; gap: 0.3em; align-items: center; }
+.row > span.k { color: var(--muted); font-size: 0.8em; min-width: 5.2em; }
+.controls .row > span.k { flex-basis: 100%; }
+.controls .slider-row > span.k { flex-basis: auto; min-width: 5em; }
+.controls .slider-row input { flex: 1 1 4em; min-width: 3em; }
+.controls .row > span.row { flex: 1 1 100%; }
+.btn.big { font-size: 1.05em; padding: 0.35em 1.1em; border-color: var(--hold); color: #fff; }
+.helpbtn { margin-left: 0.3em; border-radius: 99px; width: 1.9em; height: 1.9em; padding: 0; font-family: var(--disp); }
+.intro { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(2, 4, 10, 0.78); backdrop-filter: blur(3px); padding: 16px; }
+.intro[hidden] { display: none; }
+.intro .box { max-height: 100%; overflow-y: auto; max-width: 640px; background: #070d1c; border: 1px solid var(--hold); border-radius: 12px; padding: 1.4em 1.6em; box-shadow: 0 0 40px rgba(61, 232, 255, 0.2); }
+.intro h1 { margin: 0 0 0.3em; font-family: var(--disp); font-size: 1.4em; letter-spacing: 0.14em; color: #fff; }
+.intro ol { padding-left: 1.3em; margin: 0.6em 0 1em; display: grid; gap: 0.5em; }
+.intro li b { color: #fff; }
+.intro .keys { color: var(--muted); font-size: 0.85em; margin-bottom: 1em; }
+.panel h2 em { font-style: normal; color: var(--hold); margin-right: 0.4em; }
+.panel h2 small { display: block; font-family: var(--mono); letter-spacing: 0; color: var(--muted); font-size: 1em; margin-top: 0.2em; }
+.group { display: flex; gap: 0.25em; align-items: center; }
+.group > label { color: var(--muted); font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 0.3em; }
+.btn { background: rgba(10, 18, 34, 0.9); border: 1px solid var(--line); border-radius: 6px; padding: 0.35em 0.7em; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--hold); }
+.btn.on { border-color: var(--hold); color: #fff; background: rgba(61, 232, 255, 0.14); box-shadow: 0 0 10px rgba(61, 232, 255, 0.35); }
+.btn:focus-visible, .chip:focus-visible, input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+input[type=range] { width: 7em; accent-color: var(--hold); }
+.val { min-width: 3.6em; color: var(--text); font-size: 0.85em; }
+.banner { position: absolute; left: 50%; top: 12%; transform: translateX(-50%); z-index: 4; font-family: var(--disp); letter-spacing: 0.16em; font-size: 0.95em; color: var(--amber); border: 1px solid var(--amber); background: rgba(40, 24, 0, 0.75); padding: 0.5em 1em; border-radius: 6px; text-align: center; box-shadow: 0 0 24px rgba(255, 176, 32, 0.45); opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; }
+.banner.show { opacity: 1; }
+.banner small { display: block; font-family: var(--mono); letter-spacing: 0; color: #ffd98a; font-size: 0.8em; margin-top: 0.2em; }
+.hint { position: absolute; left: 0.8em; bottom: 0.5em; font-size: 0.8em; color: var(--muted); z-index: 2; pointer-events: none; }
+main > *, .brain > *, .app > * { min-width: 0; }
+@media (max-width: 640px), (max-aspect-ratio: 4/5) {
+  html, body { overflow-x: hidden; overflow-y: auto; }
+  .app { height: auto; padding: 0.6em 16px; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .stage { aspect-ratio: 1 / 1; order: 1; } .brain { order: 2; } .controls { order: 3; overflow: visible; }
+  .brain { grid-template-rows: 340px auto; } .osc { height: 3.4em; flex: none; } .curvebox { height: 10em; flex: none; }
+  :root { --fs: 13px; }
+}
+@media (min-width: 641px) and (max-width: 1100px) and (min-aspect-ratio: 4/5) {
+  main { grid-template-columns: minmax(13em, 0.6fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .card p, .panel h2 small { display: none; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  .controls .group > label { display: none; }
+  .hint { display: none; }
+  .card p, .panel h2 small { display: none; }
+  .layers { top: 1.9em; } .mind { padding-top: 2em; }
+  .learn small { display: none; }
+  .controls { gap: 0.4em; }
+  .card { padding: 0.35em 0.5em; gap: 0.25em; }
+  .card .row > span.k, #m-max-box, .legend, .playbar .k { display: none; }
+  .card h3 { font-size: 0.75em; letter-spacing: 0.08em; }
+  .btn { padding: 0.25em 0.45em; }
+  .metrics { font-size: 0.85em; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Q<span>·</span>CORE</div>
+    <div class="modes" role="tablist" aria-label="Modus">
+      <button class="mode on" data-m="drive" role="tab" title="Fertiges Modell erleben (M)">◉ FAHREN</button>
+      <button class="mode" data-m="train" role="tab" title="Zusehen, wie das Modell lernt (M)">◆ TRAINING</button>
+    </div>
+    <div class="playbar" aria-label="Abspielen">
+      <button class="btn big" id="play" title="Start/Pause (Leertaste)">▶ Start</button>
+      <button class="btn" id="step" title="Eine Sekunde weiter (Pfeil rechts)">+1 s</button>
+      <button class="btn drive-only" id="reset" title="Kreuzung neu starten (R)">↺ Neu</button>
+      <span class="row" id="speeds" title="Simulierte Sekunden pro echter Sekunde"><span class="k">Tempo</span></span>
+      <button class="btn" id="sound" title="Ton an/aus (T)">♪ aus</button>
+    </div>
+    <button class="btn" id="demo-btn" title="Geführte Demo für die Präsentation (D)">🎬 Demo</button>
+    <button class="btn helpbtn" id="help" title="Erklärung (H)">?</button>
+  </header>
+  <div class="demobar" id="demobar" hidden>
+    <span class="scene-no" id="scene-no">1 / 6</span>
+    <div class="scene-text"><b id="scene-title"></b><span id="scene-body"></span></div>
+    <div class="row"><button class="btn" id="scene-prev" title="Zurück (Bild ↑ / ←)">← Zurück</button><button class="btn big" id="scene-next" title="Weiter (Bild ↓ / →)">Weiter →</button><button class="btn" id="scene-close" title="Demo beenden (Esc)">✕</button></div>
+  </div>
+  <main>
+    <div class="controls" aria-label="Steuerpult">
+      <div class="card train-only">
+        <h3><em>1</em>TRAINING</h3>
+        <div class="row"><button class="btn big" id="t-turbo" title="Alle 500 Episoden im Zeitraffer">⏩ Turbo: 500 Episoden</button></div>
+        <div class="row"><button class="btn" id="t-clear" title="Gedächtnis leeren und von vorn lernen">⟲ Gedächtnis löschen</button><button class="btn" id="t-adopt" disabled>✓ Gelerntes testen</button></div>
+        <p>Zeitlupe: oben ▶ Start drücken. Jede Sekunde wird ein Lernschritt erklärt.</p>
+      </div>
+      <div class="card train-only">
+        <h3><em>2</em>FORTSCHRITT</h3>
+        <div class="prog"><i id="t-bar"></i></div>
+        <div class="row"><span class="k">Episode</span><b class="v" id="t-ep">0 / 500</b></div>
+        <div class="row"><span class="k">Zufall ε</span><b class="v" id="t-eps">100 %</b></div>
+        <div class="row"><span class="k">Kennt</span><b class="v" id="t-known">0 Situationen</b></div>
+        <p id="t-scen"></p>
+      </div>
+      <div class="card drive-only">
+        <h3><em>1</em>WER STEUERT DIE AMPEL?</h3>
+        <div class="row"><span class="k">Lernend</span><span id="brains-learn" class="row"></span></div>
+        <div class="row"><span class="k">Vergleich</span><span id="brains-cmp" class="row"></span></div>
+        <p id="brain-note"></p>
+      </div>
+      <div class="card drive-only">
+        <h3><em>2</em>WIE VIEL VERKEHR?</h3>
+        <div class="row" id="presets"></div>
+        <div class="row slider-row"><span class="k">Nord–Süd</span><input type="range" id="r-ns" min="0" max="0.45" step="0.01" aria-label="Verkehr Nord–Süd"><span class="val" id="v-ns"></span></div>
+        <div class="row slider-row"><span class="k">Ost–West</span><input type="range" id="r-ow" min="0" max="0.45" step="0.01" aria-label="Verkehr Ost–West"><span class="val" id="v-ow"></span></div>
+      </div>
+      <div class="card drive-only">
+        <h3><em>3</em>STAU AUSLÖSEN</h3>
+        <div class="row" id="bursts"></div>
+        <p>+6 Autos sofort, oder direkt auf eine Zufahrt klicken.</p>
+      </div>
+    </div>
+    <section class="panel stage" aria-label="Kreuzung">
+      <h2><em>A</em>KREUZUNG<small id="sub">–</small></h2>
+      <canvas id="city" role="img" aria-label="Kreuzung mit Warteschlangen"></canvas>
+      <div class="banner" id="banner"></div>
+      <div class="metrics">
+        <div class="metric"><b id="m-time">00:00</b><small>Zeit</small></div>
+        <div class="metric"><b id="m-mean">–</b><small id="m-mean-label">Ø Wartezeit</small></div>
+        <div class="metric"><b id="m-queue">0</b><small>Wartende</small></div>
+        <div class="metric drive-only" id="m-max-box"><b id="m-max">0 s</b><small>Längste</small></div>
+        <div class="metric drive-only" id="m-guard-box"><b id="m-guard">0</b><small>Schutz-Eingriffe</small></div>
+        <div class="metric drive-only" id="m-agree-box" hidden><b id="m-agree">–</b><small>Gleiche Meinung</small></div>
+      </div>
+    </section>
+    <section class="brain">
+      <div class="panel land" aria-label="Entscheidungslandschaft">
+        <h2><em>B</em><span id="land-title">GEDÄCHTNIS DES MODELLS</span><small id="land-sub">Alles, was es gelernt hat · der Lichtpunkt = jetzt</small></h2>
+        <div class="layers" id="layers"></div>
+        <canvas id="land" role="img" aria-label="Q-Tabelle als Gelände"></canvas>
+        <div class="tip" id="tip"></div>
+        <div class="legend">Achsen: <b style="color:var(--go);font-weight:400">Autos auf Grün</b> × <b style="color:var(--stop);font-weight:400">Autos auf Rot</b> · <i>hoch = wechseln</i> · <u>tief = halten</u> · dunkel = nie erlebt · ziehen = drehen</div>
+      </div>
+      <div class="panel mind" aria-label="Gedanken-Waage">
+        <h2><em>C</em><span id="c-title">ENTSCHEIDUNG JETZT</span><small id="c-sub">Welche Zukunft erwartet das Modell weniger Wartezeit?</small></h2>
+        <div class="wrap drive-only">
+        <div class="scale"><span class="l">HALTEN</span><span class="r">WECHSELN</span><div class="mid"></div><div class="needle" id="needle"></div></div>
+        <div class="costs"><span>erwartete Wartesekunden · halten <b id="c-hold">–</b></span><span>wechseln <b id="c-switch">–</b></span></div>
+        <div class="verdict" id="verdict">–</div>
+        <div class="osc"><canvas id="osc" aria-label="Gedankenverlauf"></canvas></div>
+        </div>
+        <div class="learn train-only">
+          <div id="learn-step"></div>
+          <div class="curvebox"><canvas id="curve" aria-label="Lernkurve"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="intro" id="intro">
+  <div class="box">
+    <h1>Q·CORE</h1>
+    <div>Eine Ampel, die mit Reinforcement Learning gelernt hat. Sie entscheidet jede Sekunde: <b style="color:var(--hold)">halten</b> oder <b style="color:var(--switch)">wechseln</b>. Hier siehst du live, was sie dabei „denkt“.</div>
+    <ol>
+      <li><b>A · Kreuzung:</b> der Verkehr. Die Kugel in der Mitte ist das Modell. Ihre Farbe zeigt, wozu es neigt, ihr Ring, wie sicher es ist.</li>
+      <li><b>B · Gedächtnis:</b> alles, was das Modell gelernt hat, als Landschaft. Säulen nach oben: hier wechselt es. Nach unten: hier hält es. Der Lichtpunkt zeigt die Situation jetzt.</li>
+      <li><b>C · Entscheidung:</b> die zwei möglichen Zukünfte. Der Zeiger kippt zu der Seite, von der das Modell weniger Wartezeit erwartet.</li>
+    </ol>
+    <div style="margin-bottom:0.8em">Oben schaltest du zwischen zwei Modi: <b style="color:var(--hold)">◉ Fahren</b> zeigt das fertig trainierte Modell. <b style="color:var(--amber)">◆ Training</b> zeigt, wie es durch Reinforcement Learning lernt: Belohnung, Ausprobieren, Q-Update und Lernkurve.</div>
+    <div class="keys">Oben: ▶ Start, Tempo und Ton. Links bedienst du den Modus Schritt für Schritt (1, 2, 3).<br>Tasten: Leertaste Start/Pause · → eine Sekunde · 1–5 Steuerung · N S O W Stau · M Modus · D Demo · H Hilfe</div>
+    <div class="row"><button class="btn big" id="intro-demo" title="Geführter Ablauf für die Präsentation (D)">🎬 Geführte Demo</button><button class="btn big" id="intro-go">Selbst ausprobieren ▶</button></div>
+  </div>
+</div>
+
+<script id="qcore-core">
+// Simulation core: a line-by-line port of smart_traffic.simulation.intersection (Lauf 1 rules).
+const CFG = { minGreen: 5, clearance: 3, maxGreen: 60, maxWait: 90, startupLoss: 2 };
+const QUEUE_EDGES = [1, 3, 6, 10, 15, 25];
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+class Sim {
+  constructor(seed, rates) {
+    this.rng = mulberry32(seed);
+    this.rates = rates.slice();
+    this.lanes = [[], [], [], []];
+    this.greenAxis = 0; this.greenElapsed = 0; this.clearanceRemaining = 0;
+    this.arrived = 0; this.departed = 0; this.totalWait = 0; this.elapsed = 0; this.maxWait = 0;
+    this.guard = 0; this.refusalCounted = false;
+    this.lastPhase = "green"; this.lastAxis = 0; this.lastDepartures = []; this.forced = null;
+    this.extra = [0, 0, 0, 0];
+  }
+  queues() { return this.lanes.map(l => l.length); }
+  observe() {
+    return { queues: this.queues(), greenAxis: this.greenAxis, greenElapsed: this.greenElapsed,
+             clearanceRemaining: this.clearanceRemaining };
+  }
+  step(action, arrivals) {
+    this.lastDepartures = []; this.forced = null;
+    for (let i = 0; i < 4; i++) {
+      const hit = arrivals ? arrivals[i] : this.rng() < this.rates[i];
+      if (hit) { this.arrived++; this.lanes[i].push({ id: this.arrived, waited: 0 }); }
+    }
+    if (!arrivals) {
+      for (let i = 0; i < 4; i++) {
+        while (this.extra[i] > 0) { this.extra[i]--; this.arrived++; this.lanes[i].push({ id: this.arrived, waited: 0 }); }
+      }
+    }
+    if (this.clearanceRemaining === 0) {
+      const G = this.greenAxis === 0 ? [0, 1] : [2, 3];
+      const R = this.greenAxis === 0 ? [2, 3] : [0, 1];
+      const front = i => (this.lanes[i].length ? this.lanes[i][0].waited : 0);
+      const oldestRed = Math.max(front(R[0]), front(R[1]));
+      const oldestGreen = Math.max(front(G[0]), front(G[1]));
+      const maxGreenDue = this.greenElapsed >= CFG.maxGreen && (this.lanes[R[0]].length + this.lanes[R[1]].length) > 0;
+      const guardSwitch = oldestRed >= CFG.maxWait && oldestRed >= oldestGreen;
+      const guardHold = oldestGreen >= CFG.maxWait && oldestGreen > oldestRed;
+      const sw = (action === 1 || guardSwitch || maxGreenDue) && !guardHold;
+      if (this.greenElapsed >= CFG.minGreen) {
+        if (guardSwitch && action === 0 && !maxGreenDue) { this.guard++; }
+        else if (guardHold && action === 1 && !this.refusalCounted) { this.guard++; this.refusalCounted = true; }
+        if (guardHold && action === 1) this.forced = "hold";
+        if (sw) {
+          this.clearanceRemaining = CFG.clearance;
+          if (action === 0) this.forced = guardSwitch ? "guard" : "maxgreen";
+        }
+      }
+    }
+    this.lastAxis = this.greenAxis;
+    if (this.clearanceRemaining) {
+      this.lastPhase = "clearance";
+      this.clearanceRemaining--;
+      if (this.clearanceRemaining === 0) {
+        this.greenAxis = 1 - this.greenAxis; this.greenElapsed = 0; this.refusalCounted = false;
+      }
+    } else {
+      this.lastPhase = "green";
+      for (const i of (this.greenAxis === 0 ? [0, 1] : [2, 3])) {
+        if (this.lanes[i].length && this.greenElapsed >= CFG.startupLoss) {
+          const v = this.lanes[i].shift();
+          this.departed++;
+          this.lastDepartures.push({ id: v.id, lane: i, waited: v.waited });
+        }
+      }
+      this.greenElapsed++;
+    }
+    let waiting = 0;
+    for (const lane of this.lanes) {
+      waiting += lane.length;
+      for (const v of lane) { v.waited++; if (v.waited > this.maxWait) this.maxWait = v.waited; }
+    }
+    this.totalWait += waiting;
+    this.elapsed++;
+  }
+}
+
+function queueBin(n) { let b = 0; for (const e of QUEUE_EDGES) if (n >= e) b++; return b; }
+function elapsedBin(e) { return e < CFG.minGreen ? 0 : e < 15 ? 1 : e < 30 ? 2 : 3; }
+function encode(obs) {
+  const g = 2 * obs.greenAxis;
+  const green = obs.queues[g] + obs.queues[g + 1];
+  const red = obs.queues.reduce((a, b) => a + b, 0) - green;
+  return [queueBin(green), queueBin(red), elapsedBin(obs.greenElapsed), obs.clearanceRemaining > 0 ? 1 : 0];
+}
+function buildTable(rows) {
+  const m = new Map();
+  for (const r of rows) m.set(r[0] + "," + r[1] + "," + r[2] + "," + r[3], [r[4], r[5]]);
+  return m;
+}
+// Greedy action as in QLearningAgent.act(training=False); ties are broken by tieRng.
+function think(table, obs, tieRng) {
+  const state = encode(obs);
+  const q = table.get(state.join(","));
+  const values = q || [0, 0];
+  const tie = values[0] === values[1];
+  const action = tie ? (tieRng() < 0.5 ? 0 : 1) : (values[1] > values[0] ? 1 : 0);
+  const gate = obs.clearanceRemaining > 0 ? "clearance" : obs.greenElapsed < CFG.minGreen ? "mingreen" : null;
+  return { state, known: !!q, q: values, tie, action, adv: values[1] - values[0], gate };
+}
+const RULES = {
+  faust: obs => { const g = 2 * obs.greenAxis; const green = obs.queues[g] + obs.queues[g + 1];
+                  return green === 0 && obs.queues.reduce((a, b) => a + b, 0) > 0 ? 1 : 0; },
+  tages: obs => (obs.clearanceRemaining === 0 && obs.greenElapsed >= 15 ? 1 : 0),
+};
+if (typeof module !== "undefined") module.exports = { CFG, Sim, encode, buildTable, think, RULES, mulberry32 };
+</script>
+
+<script>
+const QDATA = /*QDATA*/null;
+const TABLES = { ep0: buildTable(QDATA.ep0), ep50: buildTable(QDATA.ep50), ep500: buildTable(QDATA.ep500) };
+const BRAINS = {
+  agent0:   { label: "untrainiert", name: "die untrainierte Ampel", table: "ep0", learned: true, key: "1",
+              note: "Hat noch nichts gelernt und rät bei jeder Entscheidung." },
+  agent50:  { label: "50 Ep.", name: "die kurz trainierte Ampel", table: "ep50", learned: true, key: "2",
+              note: "Nach 50 simulierten Stunden Training. Kennt schon viele Situationen." },
+  agent500: { label: "500 Ep.", name: "die fertig trainierte Ampel", table: "ep500", learned: true, key: "3",
+              note: "Nach 500 simulierten Stunden Training. Das ist das Modell aus der Auswertung." },
+  faust:    { label: "Faustregel", name: "die Faustregel", table: "ep500", learned: false, key: "4",
+              note: "Wechselt, sobald die eigene Seite leer ist. Die trainierte Ampel denkt im Hintergrund mit." },
+  tages:    { label: "Feste Ampel", name: "die feste Ampel (15 s / 15 s)", table: "ep500", learned: false, key: "5",
+              note: "Starrer Takt: 15 s Grün je Richtung. Die trainierte Ampel denkt im Hintergrund mit." },
+};
+const PRESETS = {
+  normal: { label: "Normal", rates: [0.13, 0.13, 0.13, 0.13] },
+  rush_ns: { label: "Rushhour N–S", rates: [0.33, 0.33, 0.09, 0.09] },
+  rush_ow: { label: "Rushhour O–W", rates: [0.09, 0.09, 0.33, 0.33] },
+};
+const SPEEDS = [1, 2, 4, 8];
+const BIN_LABEL = ["0", "1–2", "3–5", "6–9", "10–14", "15–24", "25+"];
+const PHASE_LABEL = ["vor Mindestgrün", "kurz", "mittel", "lang"];
+const LANE_NAME = ["Nord", "Süd", "Ost", "West"];
+const C = { hold: "#3de8ff", sw: "#ff4fd8", go: "#2bff88", stop: "#ff3b5c", amber: "#ffb020" };
+
+const S = {
+  brain: "agent500", speed: 4, playing: true, seed: 2018, rates: PRESETS.rush_ns.rates.slice(),
+  sim: null, tieRng: null, thought: null, acc: 0, trail: [], osc: [], log: [],
+  agree: { n: 0, k: 0 }, pin: null, yaw: -0.65, sound: false,
+};
+const $ = id => document.getElementById(id);
+S.mode = "drive";
+
+// ---------- training engine: same algorithm and settings as training/loop.py ----------
+const TR = { episodes: 500, alpha: 0.1, gamma: 0.98, epsStart: 1.0, epsEnd: 0.05, jitter: 0.15, evalEvery: 10, seconds: 3600 };
+const TR_SCEN = ["normal", "rush_ns", "rush_ow"];
+const EVAL_SEEDS = [1000, 1001, 1002];
+let T = null;
+function epsAt(ep) { return TR.epsStart + (TR.epsEnd - TR.epsStart) * ep / (TR.episodes - 1); }
+// Greedy mean wait on Rushhour N–S, like evaluate() in loop.py: separate RNGs, the table is only read.
+function evalPolicy(choose) {
+  let sum = 0;
+  for (const seed of EVAL_SEEDS) {
+    const sim = new Sim(seed, PRESETS.rush_ns.rates), coin = mulberry32(seed * 7 + 1);
+    for (let t = 0; t < TR.seconds; t++) sim.step(choose(sim.observe(), coin));
+    sum += sim.arrived ? sim.totalWait / sim.arrived : 0;
+  }
+  return sum / EVAL_SEEDS.length;
+}
+function greedyFrom(table) { return (obs, coin) => think(table, obs, coin).action; }
+function newTraining() {
+  const ref = T ? T.ref : { fixed: evalPolicy(RULES.tages), faust: evalPolicy(RULES.faust) };
+  T = { q: new Map(), rng: mulberry32(4242 + Math.floor(Math.random() * 1e6)), episode: 0, curve: [], ref,
+        sim: null, scen: null, state: null, last: null, turbo: false, done: false, flash: null, steps: 0 };
+  T.curve.push([0, evalPolicy(greedyFrom(T.q))]);
+  startEpisode();
+}
+function startEpisode() {
+  T.eps = epsAt(T.episode);
+  T.scen = TR_SCEN[Math.floor(T.rng() * 3)];
+  const rates = PRESETS[T.scen].rates.map(p => Math.min(1, Math.max(0, p * (1 - TR.jitter + 2 * TR.jitter * T.rng()))));
+  T.rates = rates;
+  T.sim = new Sim(Math.floor(T.rng() * 1e9), rates);
+  T.state = encode(T.sim.observe());
+}
+function qEntry(key) { let v = T.q.get(key); if (!v) { v = [0, 0]; T.q.set(key, v); } return v; }
+function trainStep(visual) {
+  const sim = T.sim, sKey = T.state.join(",");
+  const before = T.q.get(sKey);
+  const qBefore = before ? before.slice() : [0, 0];
+  let action, explore = false;
+  if (T.rng() < T.eps) { explore = true; action = T.rng() < 0.5 ? 0 : 1; }
+  else action = qBefore[0] === qBefore[1] ? (T.rng() < 0.5 ? 0 : 1) : (qBefore[1] > qBefore[0] ? 1 : 0);
+  const gate = sim.clearanceRemaining > 0 ? "clearance" : sim.greenElapsed < CFG.minGreen ? "mingreen" : null;
+  sim.step(action);
+  let waiting = 0; for (const l of sim.lanes) waiting += l.length;
+  const reward = -waiting;
+  const next = encode(sim.observe());
+  const qn = qEntry(next.join(",")), qs = qEntry(sKey);
+  const old = qs[action], maxNext = Math.max(qn[0], qn[1]);
+  const target = reward + TR.gamma * maxNext;
+  qs[action] = old + TR.alpha * (target - old);
+  T.steps++;
+  if (visual) T.last = { state: T.state.slice(), action, explore, reward, waiting, old, maxNext, target, nw: qs[action],
+                         qBefore, known: !!before, gate, eps: T.eps };
+  T.state = next;
+  if (sim.elapsed >= TR.seconds) endEpisode();
+}
+function endEpisode() {
+  T.episode++;
+  if (T.episode % TR.evalEvery === 0 || T.episode === TR.episodes) T.curve.push([T.episode, evalPolicy(greedyFrom(T.q))]);
+  if (T.episode >= TR.episodes) { T.done = true; T.turbo = false; }
+  else startEpisode();
+}
+function trainTick() {
+  if (T.done) { setPlaying(false); return; }
+  const sim = T.sim, wasGreen = sim.clearanceRemaining === 0;
+  trainStep(true);
+  const L = T.last;
+  S.thought = { state: L.state, known: L.known, q: L.qBefore, tie: false, action: L.action, adv: L.qBefore[1] - L.qBefore[0], gate: L.gate };
+  T.flash = { key: L.state.join(","), t: 0, up: L.nw >= L.old };
+  S.trail.push({ g: L.state[0], r: L.state[1] }); if (S.trail.length > 14) S.trail.shift();
+  if (sim === T.sim) {
+    if (wasGreen && sim.lastPhase === "clearance") { waves.push({ t: 0, color: C.sw }); if (waves.length > 2) waves.shift(); }
+    spawnFlyers(sim);
+  }
+  updateHud();
+}
+function setTurbo(on) {
+  if (T.done) on = false;
+  T.turbo = on;
+  if (on) setPlaying(false);
+  $("t-turbo").textContent = on ? "❚❚ Turbo anhalten" : T.done ? "✓ Training fertig" : (T.episode ? "⏩ Turbo fortsetzen" : "⏩ Turbo: 500 Episoden");
+  $("t-turbo").disabled = T.done;
+  $("t-turbo").classList.toggle("on", on);
+}
+function adoptTraining() {
+  TABLES.own = new Map([...T.q].map(([k, v]) => [k, v.slice()]));
+  BRAINS.own = { label: "selbst trainiert", name: "deine selbst trainierte Ampel", table: "own", learned: true, key: "6",
+                 note: "Gerade live trainiert (" + T.episode + " Episoden). Ähnlich, aber nicht identisch mit Lauf 5 aus dem Repo." };
+  let el = document.querySelector('.brainbtn[data-k="own"]');
+  if (!el) {
+    el = document.createElement("button"); el.className = "btn brainbtn"; el.dataset.k = "own";
+    el.onclick = () => setBrain("own"); $("brains-learn").appendChild(el);
+  }
+  el.textContent = "★ selbst trainiert"; el.title = BRAINS.own.note;
+  setMode("drive"); setBrain("own"); reset();
+}
+function setMode(m) {
+  if (m === S.mode) return;
+  setPlaying(false);
+  if (m === "train") {
+    S.driveSim = S.sim;
+    if (!T) newTraining();
+    S.sim = T.sim; setSpeed(1);
+    S.thought = think(T.q, T.sim.observe(), () => 0.5);
+  } else {
+    if (T) setTurbo(false);
+    S.sim = S.driveSim; setSpeed(2);
+    S.thought = think(activeTableFor("drive"), S.sim.observe(), () => 0.5);
+  }
+  S.mode = m;
+  document.body.classList.toggle("mode-train", m === "train");
+  document.querySelectorAll(".mode").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+  cars.clear(); flyers.length = 0; waves.length = 0; S.trail = []; S.pin = null; chipKey = "";
+  $("c-title").textContent = m === "train" ? "LERNSCHRITT" : "ENTSCHEIDUNG JETZT";
+  $("c-sub").textContent = m === "train" ? "Belohnung → Q-Wert anpassen · darunter die Lernkurve" : "Welche Zukunft erwartet das Modell weniger Wartezeit?";
+  $("land-sub").textContent = m === "train" ? "Wächst mit jeder Erfahrung · Ring = gerade gelernt" : "Alles, was es gelernt hat · der Lichtpunkt = jetzt";
+  if (m === "train") $("land-title").textContent = "GEDÄCHTNIS · LERNT GERADE";
+  else setBrain(S.brain);
+  if (T) setTurbo(T.turbo);
+  updateHud();
+}
+function activeTableFor(mode) { return mode === "train" ? T.q : TABLES[BRAINS[S.brain].table]; }
+function activeTable() { return activeTableFor(S.mode); }
+function advance() { if (S.mode === "train") trainTick(); else tick(); }
+function spawnFlyers(sim) {
+  for (const d of sim.lastDepartures) {
+    const c = cars.get(d.id);
+    const p = c ? { x: c.x, y: c.y } : slotPos(d.lane, 0);
+    flyers.push({ lane: d.lane, x: p.x, y: p.y, life: 0, wait: d.waited });
+    cars.delete(d.id);
+  }
+}
+
+// ---------- setup ----------
+function reset() {
+  S.sim = new Sim(S.seed, S.rates);
+  S.tieRng = mulberry32(S.seed ^ 0x9e3779b9);
+  S.acc = 0; S.trail = []; S.osc = []; S.agree = { n: 0, k: 0 };
+  cars.clear(); flyers.length = 0; waves.length = 0;
+  S.thought = think(TABLES[BRAINS[S.brain].table], S.sim.observe(), () => 0.5);
+  updateHud();
+}
+function setRates(r) {
+  S.rates = r.slice();
+  if (S.sim) S.sim.rates = r.slice();
+  $("r-ns").value = r[0]; $("r-ow").value = r[2];
+  $("v-ns").textContent = Math.round(r[0] * 60) + "/min";
+  $("v-ow").textContent = Math.round(r[2] * 60) + "/min";
+  document.querySelectorAll("#presets .btn").forEach(b => b.classList.toggle("on",
+    PRESETS[b.dataset.k].rates.every((v, i) => Math.abs(v - r[i]) < 1e-9)));
+}
+function setBrain(k) {
+  S.brain = k;
+  document.querySelectorAll(".brainbtn").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+  const b = BRAINS[k];
+  $("brain-note").textContent = b.note;
+  $("m-agree-box").hidden = b.learned;
+  $("land-title").textContent = b.learned
+    ? "GEDÄCHTNIS DES MODELLS · " + b.label.toUpperCase()
+    : "GEDÄCHTNIS · TRAINIERTE AMPEL DENKT MIT";
+  S.agree = { n: 0, k: 0 };
+  S.thought = think(TABLES[b.table], S.sim.observe(), () => 0.5);
+  updateHud();
+}
+function setSpeed(v) {
+  S.speed = v;
+  document.querySelectorAll("#speeds .btn").forEach(b => b.classList.toggle("on", +b.dataset.k === v));
+}
+function setPlaying(p) { S.playing = p; $("play").textContent = p ? "❚❚ Pause" : "▶ Start"; }
+
+for (const [k, b] of Object.entries(BRAINS)) {
+  const el = document.createElement("button");
+  el.className = "btn brainbtn"; el.dataset.k = k; el.textContent = b.label; el.title = b.note + " (Taste " + b.key + ")";
+  el.onclick = () => setBrain(k); $(b.learned ? "brains-learn" : "brains-cmp").appendChild(el);
+}
+for (const v of SPEEDS) {
+  const el = document.createElement("button");
+  el.className = "btn"; el.dataset.k = v; el.textContent = v + "×"; el.title = v + " simulierte Sekunden pro echter Sekunde";
+  el.onclick = () => setSpeed(v); $("speeds").appendChild(el);
+}
+for (const [k, p] of Object.entries(PRESETS)) {
+  const el = document.createElement("button");
+  el.className = "btn"; el.dataset.k = k; el.textContent = p.label;
+  el.onclick = () => setRates(p.rates); $("presets").appendChild(el);
+}
+$("r-ns").oninput = e => { const v = +e.target.value; setRates([v, v, S.rates[2], S.rates[3]]); };
+$("r-ow").oninput = e => { const v = +e.target.value; setRates([S.rates[0], S.rates[1], v, v]); };
+$("play").onclick = () => { if (T && S.mode === "train") setTurbo(false); setPlaying(!S.playing); };
+for (let lane = 0; lane < 4; lane++) {
+  const el = document.createElement("button");
+  el.className = "btn"; el.textContent = "+ " + LANE_NAME[lane]; el.title = "6 Autos auf " + LANE_NAME[lane] + " (Taste " + "NSOW"[lane] + ")";
+  el.onclick = () => burst(lane); $("bursts").appendChild(el);
+}
+function showIntro(v) { $("intro").hidden = !v; if (v) setPlaying(false); }
+$("help").onclick = () => showIntro(true);
+$("intro-go").onclick = () => { showIntro(false); setPlaying(true); };
+$("step").onclick = () => { setPlaying(false); if (T && S.mode === "train") setTurbo(false); advance(); };
+document.querySelectorAll(".mode").forEach(b => b.onclick = () => setMode(b.dataset.m));
+$("t-turbo").onclick = () => setTurbo(!T.turbo);
+$("t-clear").onclick = () => resetTraining();
+$("t-adopt").onclick = () => adoptTraining();
+$("reset").onclick = () => reset();
+$("sound").onclick = () => toggleSound();
+
+// ---------- guided demo for the presentation ----------
+const SCENES = [
+  { title: "Die feste Ampel", body: "15 s Grün je Richtung, egal ob jemand wartet. In der Rushhour staut sich Nord–Süd, die fast leere Querstrasse bekommt trotzdem Grün.",
+    run() { setMode("drive"); setRates(PRESETS.rush_ns.rates); setBrain("tages"); reset(); setSpeed(4); setPlaying(true); } },
+  { title: "Eine Ampel ohne Wissen", body: "Das Gedächtnis (B) ist leer. Die Ampel kennt keine Situation und entscheidet per Münzwurf, die Staus wachsen.",
+    run() { setMode("drive"); setRates(PRESETS.rush_ns.rates); setBrain("agent0"); reset(); setSpeed(4); setPlaying(true); } },
+  { title: "Lernen durch Belohnung", body: "Jede Sekunde: Situation ansehen, halten oder wechseln, Belohnung = minus wartende Autos. Damit wird ein Q-Wert korrigiert (C). Am Anfang probiert sie fast nur zufällig (🎲).",
+    run() { setMode("train"); resetTraining(); setSpeed(1); setPlaying(true); } },
+  { title: "500 Stunden Verkehr im Zeitraffer", body: "Jede Episode ist eine simulierte Stunde. Das Gedächtnis füllt sich, die Lernkurve fällt unter die feste Ampel bis zur Faustregel.",
+    run() { setMode("train"); if (T.done) resetTraining(); setTurbo(true); } },
+  { title: "Die trainierte Ampel", body: "Sie hält, solange hier Autos fahren, und wechselt, wenn sich drüben ein Stau bildet. Der Lichtpunkt in B ist die aktuelle Situation. Klick auf eine Zufahrt löst einen Stau aus.",
+    run() { setMode("drive"); setRates(PRESETS.rush_ns.rates); setBrain("agent500"); reset(); setSpeed(2); setPlaying(true); } },
+  { title: "Die Pointe", body: "Jetzt steuert die Faustregel „wechsle, wenn die eigene Seite leer ist“. Die gelernte Ampel denkt nur mit und ist fast immer gleicher Meinung: Sie hat diese Regel von selbst gefunden.",
+    run() { setMode("drive"); setRates(PRESETS.rush_ns.rates); setBrain("faust"); reset(); setSpeed(4); setPlaying(true); } },
+];
+S.scene = -1;
+function showScene(i) {
+  S.scene = Math.max(0, Math.min(SCENES.length - 1, i));
+  const sc = SCENES[S.scene];
+  $("demobar").hidden = false; $("demo-btn").classList.add("on");
+  $("scene-no").textContent = (S.scene + 1) + " / " + SCENES.length;
+  $("scene-title").textContent = sc.title; $("scene-body").textContent = sc.body;
+  $("scene-prev").disabled = S.scene === 0;
+  $("scene-next").textContent = S.scene === SCENES.length - 1 ? "Ende ✓" : "Weiter →";
+  sc.run();
+}
+function endDemo() { S.scene = -1; $("demobar").hidden = true; $("demo-btn").classList.remove("on"); }
+function resetTraining() { newTraining(); setTurbo(false); S.sim = T.sim; cars.clear(); flyers.length = 0; S.trail = []; updateHud(); }
+$("demo-btn").onclick = () => (S.scene >= 0 ? endDemo() : showScene(0));
+$("intro-demo").onclick = () => { showIntro(false); showScene(0); };
+$("scene-prev").onclick = () => showScene(S.scene - 1);
+$("scene-next").onclick = () => (S.scene === SCENES.length - 1 ? endDemo() : showScene(S.scene + 1));
+$("scene-close").onclick = () => endDemo();
+
+// ---------- simulation tick ----------
+function tick() {
+  const sim = S.sim, b = BRAINS[S.brain];
+  const obs = sim.observe();
+  const th = think(TABLES[b.table], obs, S.tieRng);
+  const action = b.learned ? th.action : RULES[S.brain](obs);
+  S.lastAction = action;
+  const decisive = !th.gate;
+  if (!b.learned && decisive) { S.agree.n++; if (th.action === action) S.agree.k++; }
+  const wasGreen = sim.clearanceRemaining === 0;
+  sim.step(action);
+  const switched = wasGreen && sim.lastPhase === "clearance";
+  S.thought = th;
+
+  S.trail.push({ g: th.state[0], r: th.state[1] });
+  if (S.trail.length > 14) S.trail.shift();
+  S.osc.push({ adv: th.known ? th.adv : 0, known: th.known, gate: th.gate, sw: switched, forced: sim.forced });
+  if (S.osc.length > 120) S.osc.shift();
+
+  if (sim.forced === "guard") rule("REGEL DES MENSCHEN", "Wartezeit-Schutz: 90 s erreicht, Wechsel erzwungen");
+  else if (sim.forced === "maxgreen") rule("REGEL · MAXIMALGRÜN", "60 s Grün und drüben wartet jemand: Wechsel");
+  else if (sim.forced === "hold") rule("REGEL DES MENSCHEN", "Wartezeit-Schutz: hier wartet jemand 90 s, Wechsel abgelehnt");
+
+  if (switched) {
+    waves.push({ t: 0, color: sim.forced ? C.amber : C.sw });
+    if (waves.length > 2) waves.shift();
+    sfx("switch");
+  }
+
+  spawnFlyers(sim);
+  updateHud();
+}
+let bannerTimer = 0;
+function rule(title, text) {
+  const el = $("banner");
+  el.innerHTML = title + "<small>" + text + "</small>";
+  el.classList.add("show"); bannerTimer = 2.6;
+  waves.push({ t: 0, color: C.amber });
+  sfx("rule");
+}
+function fmtTime(s) { return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0"); }
+
+function fmtQ(v) { return (v < 0 ? "−" : "") + Math.abs(v).toFixed(1); }
+function par(v) { return v < 0 ? "(" + fmtQ(v) + ")" : fmtQ(v); }
+function updateTrainHud() {
+  const sim = T.sim;
+  $("m-time").textContent = fmtTime(sim.elapsed);
+  $("m-mean").textContent = sim.arrived ? (sim.totalWait / sim.arrived).toFixed(1) + " s" : "–";
+  $("m-mean-label").textContent = "Ø Wartezeit Episode";
+  $("m-queue").textContent = sim.queues().reduce((a, c) => a + c, 0);
+  $("sub").innerHTML = "Training: <b style='color:#fff'>die Ampel lernt aus Belohnungen</b> · Q-Learning";
+  $("t-ep").textContent = T.episode + " / " + TR.episodes;
+  $("t-eps").textContent = Math.round(T.eps * 100) + " % der Aktionen";
+  $("t-known").textContent = T.q.size + " Situationen";
+  $("t-bar").style.width = (100 * T.episode / TR.episodes) + "%";
+  $("t-scen").textContent = T.done ? "Fertig: 500 Episoden, " + (T.steps / 1e6).toFixed(1) + " Mio. Lernschritte."
+    : "Diese Episode: " + PRESETS[T.scen].label + " (±15 % gestreut), 1 Stunde.";
+  $("t-adopt").disabled = T.episode === 0;
+  const L = T.last, box = $("learn-step");
+  if (T.turbo) {
+    box.innerHTML = `<div class="formula"><b>TURBO</b> · Episode ${T.episode + 1} von ${TR.episodes}. Pro Episode 3600 Lernschritte mit derselben Formel wie in der Zeitlupe. Beobachte, wie das Gedächtnis (B) wächst und die Lernkurve sinkt.</div>`;
+  } else if (T.done && !L) {
+    box.innerHTML = `<div class="formula">Training fertig. Mit <b>✓ Gelerntes testen</b> steuert deine Ampel im Fahrmodus.</div>`;
+  } else if (!L) {
+    box.innerHTML = T.q.size ? `<div class="formula">Bereit (${T.q.size} Situationen bekannt). Drück <b>▶ Start</b> für die Zeitlupe oder <b>⏩ Turbo</b> zum Weitertrainieren.</div>` : `<div class="formula">Das Gedächtnis ist leer. Drück <b>▶ Start</b> für die Zeitlupe (jede Sekunde ein Lernschritt) oder <b>⏩ Turbo</b> für alle 500 Episoden.</div>`;
+  } else {
+    const word = L.action ? `<b style="color:${C.sw}">WECHSELN</b>` : `<b style="color:${C.hold}">HALTEN</b>`;
+    const why = L.explore ? `<em class="dice">🎲 Zufall (ε = ${Math.round(L.eps * 100)} %)</em>` : `<em style="font-style:normal;color:var(--hold)">aus Wissen</em>`;
+    const gate = L.gate ? ` <small>(${L.gate === "clearance" ? "Räumung" : "Mindestgrün"}: Aktion wirkt gerade nicht)</small>` : "";
+    box.innerHTML = `<div class="ls">
+      <span>Situation s</span><div>Grün ${BIN_LABEL[L.state[0]]} · Rot ${BIN_LABEL[L.state[1]]} · ${PHASE_LABEL[L.state[2]]}${L.state[3] ? " · Räumung" : ""}</div>
+      <span>Aktion a</span><div>${word} ${why}${gate}</div>
+      <span>Belohnung r</span><div><b style="color:#fff">${fmtQ(L.reward).replace(".0", "")}</b> <small>(${L.waiting} Autos warten)</small></div>
+    </div>
+    <div class="formula">Q(s,a) ← <b>${fmtQ(L.old)}</b> + 0,1 × ( <b>${fmtQ(L.reward).replace(".0", "")}</b> + 0,98 × <b>${par(L.maxNext)}</b> − <b>${par(L.old)}</b> ) = <b class="new">${fmtQ(L.nw)}</b></div>
+    <small>Neu = alt + 10 % der Überraschung. Q ≈ minus die Wartesekunden, die die Ampel ab jetzt noch erwartet.</small>`;
+  }
+}
+function updateHud() {
+  if (S.mode === "train") { updateTrainHud(); return; }
+  $("m-mean-label").textContent = "Ø Wartezeit";
+  const sim = S.sim, th = S.thought, b = BRAINS[S.brain];
+  $("m-time").textContent = fmtTime(sim.elapsed);
+  $("m-mean").textContent = sim.arrived ? (sim.totalWait / sim.arrived).toFixed(1) + " s" : "–";
+  $("m-queue").textContent = sim.queues().reduce((a, c) => a + c, 0);
+  $("m-max").textContent = sim.maxWait + " s";
+  $("m-guard").textContent = sim.guard;
+  $("m-guard-box").classList.toggle("warn", sim.guard > 0);
+  $("m-agree").textContent = S.agree.n ? Math.round(100 * S.agree.k / S.agree.n) + " %" : "–";
+  $("sub").innerHTML = "Es steuert: <b style='color:#fff'>" + b.name + "</b>" +
+    (b.learned ? " · kennt " + TABLES[b.table].size + " Situationen" : " · die trainierte Ampel denkt mit");
+  if (!th) return;
+  $("c-hold").textContent = th.known ? Math.round(-th.q[0]) : "?";
+  $("c-switch").textContent = th.known ? Math.round(-th.q[1]) : "?";
+  let v;
+  const word = a => a ? `<strong style="color:${C.sw}">WECHSELN</strong>` : `<strong style="color:${C.hold}">HALTEN</strong>`;
+  if (th.gate === "clearance") v = "Räumung läuft. Die Entscheidung hat gerade keine Wirkung.";
+  else if (th.gate === "mingreen") v = "Mindestgrün (5 s): Ein Wechsel ist noch gesperrt. Diese Regel lernt das Modell nicht.";
+  else if (!th.known) v = "Diesen Zustand hat das Modell nie erlebt. Es kann nur raten → " + word(th.action);
+  else {
+    const c = confidence(th.adv);
+    const how = c > 0.75 ? "sicher" : c > 0.4 ? "ziemlich sicher" : "unsicher";
+    v = "Das Modell will " + word(th.action) + " (" + how + "). Es erwartet so " + Math.abs(th.adv).toFixed(0) + " Wartesekunden weniger.";
+  }
+  if (!b.learned && !th.gate) {
+    v += S.lastAction === th.action ? "<br><span style='color:var(--muted)'>" + b.label + " macht dasselbe.</span>"
+                              : "<br><span style='color:var(--amber)'>" + b.label + " entscheidet anders.</span>";
+  }
+  $("verdict").innerHTML = v;
+}
+function confidence(adv) { return Math.min(1, Math.log1p(Math.abs(adv)) / Math.log1p(150)); }
+
+// ---------- canvases ----------
+function cssPx(f) { return parseFloat(getComputedStyle(document.body).fontSize) * Math.min(2, window.devicePixelRatio || 1) * f; }
+function fitCanvas(cv) {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  return { w, h, dpr };
+}
+const city = $("city"), land = $("land"), osc = $("osc");
+const cx1 = city.getContext("2d"), cx2 = land.getContext("2d"), cx3 = osc.getContext("2d");
+
+// ---------- city ----------
+const cars = new Map(); const flyers = []; const waves = [];
+let G = { S: 1, cx: 0, cy: 0, w: 0, gap: 0, d: 0 };
+const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]]; // travel direction per approach
+function geom(w, h) {
+  const s = Math.min(w, h);
+  G = { S: s, W: w, H: h, cx: w / 2, cy: h / 2, w: s * 0.085, gap: s * 0.02, d: s * 0.034 };
+}
+function slotPos(lane, k) {
+  const { cx, cy, w, gap, d } = G, off = w + gap + d * 0.5 + k * d;
+  if (lane === 0) return { x: cx - w / 2, y: cy - off };
+  if (lane === 1) return { x: cx + w / 2, y: cy + off };
+  if (lane === 2) return { x: cx + off, y: cy - w / 2 };
+  return { x: cx - off, y: cy + w / 2 };
+}
+function spawnPos(lane) {
+  const far = Math.max(G.W, G.H) * 0.62, { cx, cy, w } = G;
+  return [{ x: cx - w / 2, y: cy - far }, { x: cx + w / 2, y: cy + far }, { x: cx + far, y: cy - w / 2 }, { x: cx - far, y: cy + w / 2 }][lane];
+}
+function waitColor(wt) { return wt < 20 ? C.hold : wt < 45 ? C.amber : C.stop; }
+function signalColor(lane) {
+  const sim = S.sim, axis = lane < 2 ? 0 : 1;
+  if (sim.lastPhase === "green") return axis === sim.lastAxis ? C.go : C.stop;
+  if (axis === sim.lastAxis && sim.clearanceRemaining === CFG.clearance - 1) return C.amber;
+  return C.stop;
+}
+
+let tClock = 0;
+function drawCity(dt) {
+  const { w, h } = fitCanvas(city); geom(w, h);
+  const g = cx1, { cx, cy, S: s } = G, rw = G.w;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.fillStyle = "#040812"; g.fillRect(0, 0, w, h);
+  // grid
+  g.strokeStyle = "rgba(60,130,255,0.07)"; g.lineWidth = 1;
+  const step = s / 24;
+  for (let x = cx % step; x < w; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (let y = cy % step; y < h; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  // roads
+  g.fillStyle = "rgba(14,26,50,0.95)";
+  g.fillRect(cx - rw, 0, rw * 2, h); g.fillRect(0, cy - rw, w, rw * 2);
+  g.strokeStyle = "rgba(61,232,255,0.45)"; g.lineWidth = Math.max(1, s * 0.0025);
+  g.shadowColor = C.hold; g.shadowBlur = s * 0.01;
+  for (const [x1, y1, x2, y2] of [[cx - rw, 0, cx - rw, cy - rw], [cx + rw, 0, cx + rw, cy - rw], [cx - rw, cy + rw, cx - rw, h], [cx + rw, cy + rw, cx + rw, h],
+                                   [0, cy - rw, cx - rw, cy - rw], [0, cy + rw, cx - rw, cy + rw], [cx + rw, cy - rw, w, cy - rw], [cx + rw, cy + rw, w, cy + rw]]) {
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  }
+  g.shadowBlur = 0;
+  g.setLineDash([s * 0.015, s * 0.015]); g.strokeStyle = "rgba(160,200,255,0.18)";
+  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, cy - rw); g.moveTo(cx, cy + rw); g.lineTo(cx, h);
+  g.moveTo(0, cy); g.lineTo(cx - rw, cy); g.moveTo(cx + rw, cy); g.lineTo(w, cy); g.stroke(); g.setLineDash([]);
+
+  // sensor beams: what the model "sees" (sum of each axis)
+  const th = S.thought, sim = S.sim;
+  const q = sim.queues();
+  const greenAxis = sim.greenAxis;
+  g.lineWidth = Math.max(1, s * 0.002);
+  for (let lane = 0; lane < 4; lane++) {
+    if (!q[lane]) continue;
+    const tail = slotPos(lane, Math.min(q[lane] - 1, 30));
+    const isGreen = (lane < 2 ? 0 : 1) === greenAxis;
+    g.strokeStyle = isGreen ? "rgba(43,255,136,0.18)" : "rgba(255,79,216,0.18)";
+    g.setLineDash([s * 0.006, s * 0.012]);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(tail.x, tail.y); g.stroke();
+  }
+  g.setLineDash([]);
+
+  // hovered approach: "+6 Autos"
+  if (hoverLane !== null) {
+    const a = slotPos(hoverLane, 0), b = slotPos(hoverLane, 9), lane = hoverLane;
+    const x = Math.min(a.x, b.x) - rw * 0.55, y = Math.min(a.y, b.y) - rw * 0.55;
+    const ww = Math.abs(a.x - b.x) + rw * 1.1, hh = Math.abs(a.y - b.y) + rw * 1.1;
+    g.fillStyle = "rgba(255,255,255,0.06)"; g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 1;
+    g.fillRect(x, y, ww, hh); g.strokeRect(x, y, ww, hh);
+    g.fillStyle = "#fff"; g.font = `600 ${Math.max(11, s * 0.026)}px ${getComputedStyle(document.body).fontFamily}`;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const m = slotPos(lane, 11.5);
+    g.fillText("Klick: +6 Autos", m.x + (lane < 2 ? (lane === 0 ? -rw * 1.9 : rw * 1.9) : 0), m.y + (lane >= 2 ? (lane === 2 ? -rw * 1.2 : rw * 1.2) : 0));
+  }
+  // stop lines (signals)
+  for (let lane = 0; lane < 4; lane++) {
+    const col = signalColor(lane), p = slotPos(lane, -0.5), dir = DIRS[lane];
+    const half = rw * 0.45, nx = dir[1], ny = dir[0];
+    g.strokeStyle = col; g.lineWidth = s * 0.008; g.shadowColor = col; g.shadowBlur = s * 0.03;
+    g.beginPath(); g.moveTo(p.x - nx * half, p.y - ny * half); g.lineTo(p.x + nx * half, p.y + ny * half); g.stroke();
+  }
+  g.shadowBlur = 0;
+
+  // cars in queues
+  const k = 1 - Math.exp(-dt * (3 + S.speed * 1.5));
+  const seen = new Set();
+  const carL = s * 0.026, carW = s * 0.015;
+  g.globalCompositeOperation = "lighter";
+  for (let lane = 0; lane < 4; lane++) {
+    const L = sim.lanes[lane]; let hidden = 0;
+    for (let i = 0; i < L.length; i++) {
+      const v = L[i]; seen.add(v.id);
+      const t = slotPos(lane, i);
+      let c = cars.get(v.id);
+      if (!c) { const sp = spawnPos(lane); c = { x: sp.x, y: sp.y }; cars.set(v.id, c); }
+      c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k;
+      if (c.x < -carL || c.y < -carL || c.x > w + carL || c.y > h + carL) { hidden++; continue; }
+      drawCar(g, c.x, c.y, lane, waitColor(v.waited), carL, carW, 1);
+    }
+    if (hidden) {
+      const e = slotPos(lane, 0), dir = DIRS[lane];
+      const ex = dir[0] === 0 ? e.x : (dir[0] < 0 ? w - s * 0.05 : s * 0.05);
+      const ey = dir[1] === 0 ? e.y : (dir[1] > 0 ? s * 0.04 : h - s * 0.04);
+      g.globalCompositeOperation = "source-over";
+      g.fillStyle = C.amber; g.font = `600 ${s * 0.026}px ${getComputedStyle(document.body).fontFamily}`;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("+" + hidden, ex + (dir[0] ? 0 : (lane === 0 ? -rw * 1.6 : rw * 1.6)), ey + (dir[1] ? 0 : (lane === 2 ? -rw * 1.6 : rw * 1.6)));
+      g.globalCompositeOperation = "lighter";
+    }
+  }
+  for (const id of cars.keys()) if (!seen.has(id)) cars.delete(id);
+  // departing cars
+  const v = s * (0.5 + Math.sqrt(S.speed) * 0.25);
+  for (let i = flyers.length - 1; i >= 0; i--) {
+    const f = flyers[i]; f.life += dt;
+    f.x += DIRS[f.lane][0] * v * dt; f.y += DIRS[f.lane][1] * v * dt;
+    if (f.x < -50 || f.y < -50 || f.x > w + 50 || f.y > h + 50) { flyers.splice(i, 1); continue; }
+    const tx = f.x - DIRS[f.lane][0] * s * 0.08, ty = f.y - DIRS[f.lane][1] * s * 0.08;
+    const gr = g.createLinearGradient(tx, ty, f.x, f.y);
+    gr.addColorStop(0, "rgba(61,232,255,0)"); gr.addColorStop(1, "rgba(61,232,255,0.5)");
+    g.strokeStyle = gr; g.lineWidth = carW * 0.8; g.beginPath(); g.moveTo(tx, ty); g.lineTo(f.x, f.y); g.stroke();
+    drawCar(g, f.x, f.y, f.lane, "#bff8ff", carL, carW, 1);
+  }
+  g.globalCompositeOperation = "source-over";
+
+  // core orb
+  const adv = th && th.known ? th.adv : 0, conf = th && th.known ? confidence(adv) : 0;
+  const col = !th ? C.hold : th.gate ? "#8aa0c0" : (th.action ? C.sw : C.hold);
+  const freq = 0.25 + conf * 0.5;
+  const pulse = 0.5 + 0.5 * Math.sin(tClock * Math.PI * 2 * freq);
+  const R = rw * (0.42 + 0.1 * pulse * (0.3 + conf));
+  const flick = 1;
+  const rg = g.createRadialGradient(cx, cy, 0, cx, cy, R * 2.2);
+  rg.addColorStop(0, "rgba(255,255,255," + 0.9 * flick + ")"); rg.addColorStop(0.25, col); rg.addColorStop(1, "rgba(0,0,0,0)");
+  g.globalAlpha = 0.85; g.fillStyle = rg; g.beginPath(); g.arc(cx, cy, R * 2.2, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+  // confidence ring
+  g.strokeStyle = col; g.lineWidth = s * 0.006; g.shadowColor = col; g.shadowBlur = s * 0.02;
+  g.beginPath(); g.arc(cx, cy, rw * 0.9, -Math.PI / 2 + tClock * 0.8, -Math.PI / 2 + tClock * 0.8 + Math.PI * 2 * Math.max(0.04, conf)); g.stroke();
+  g.lineWidth = s * 0.002; g.globalAlpha = 0.5;
+  for (let i = 0; i < 3; i++) { const a = -tClock * 1.3 + i * 2.1; g.beginPath(); g.arc(cx, cy, rw * 0.72, a, a + 0.9); g.stroke(); }
+  g.globalAlpha = 1; g.shadowBlur = 0;
+  // shockwaves
+  for (let i = waves.length - 1; i >= 0; i--) {
+    const wv = waves[i]; wv.t += dt;
+    const life = wv.big ? 1.6 : 1.0; if (wv.t > life) { waves.splice(i, 1); continue; }
+    const r = rw * (0.9 + (wv.t / life) * 0.9);
+    g.strokeStyle = wv.color; g.globalAlpha = 0.6 * (1 - wv.t / life); g.lineWidth = s * 0.004;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+  }
+  // state readout
+  if (th) {
+    const fs = Math.max(cssPx(0.85), s * 0.024);
+    g.font = `600 ${fs}px ${getComputedStyle(document.body).fontFamily}`; g.textAlign = "left"; g.textBaseline = "top";
+    const x0 = w - fs * 13.5, y0 = cssPx(3.6);
+    const lines = [
+      ["ZUSTAND", "#6f8bb0"],
+      ["Grün  " + BIN_LABEL[th.state[0]], C.go],
+      ["Rot   " + BIN_LABEL[th.state[1]], C.stop],
+      ["Phase " + PHASE_LABEL[th.state[2]], "#cfe6ff"],
+      [th.gate ? (th.gate === "clearance" ? "→ Räumung" : "→ gesperrt") : (th.known ? "→ " + (th.action ? "WECHSELN" : "HALTEN") : "→ ??? raten"), th.gate ? "#8aa0c0" : th.action ? C.sw : C.hold],
+    ];
+    g.fillStyle = "rgba(4,8,20,0.7)"; g.fillRect(x0 - fs * 0.5, y0 - fs * 0.4, fs * 13.1, fs * 1.35 * lines.length + fs * 0.5);
+    g.strokeStyle = "rgba(80,160,255,0.35)"; g.lineWidth = 1; g.strokeRect(x0 - fs * 0.5, y0 - fs * 0.4, fs * 13.1, fs * 1.35 * lines.length + fs * 0.5);
+    lines.forEach(([t, c], i) => { g.fillStyle = c; g.fillText(t, x0, y0 + i * fs * 1.35); });
+  }
+  // lane names
+  g.fillStyle = "rgba(111,139,176,0.8)"; g.font = `500 ${Math.max(cssPx(0.8), s * 0.024)}px ${getComputedStyle(document.body).fontFamily}`;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillText("NORD", cx - rw * 2.2, s * 0.14 + (h - s) / 2); g.fillText("SÜD", cx + rw * 2.2, h - s * 0.06 - (h - s) / 2);
+  g.fillText("OST", w - s * 0.06 - (w - s) / 2, cy + rw * 1.7); g.fillText("WEST", s * 0.06 + (w - s) / 2, cy - rw * 1.7);
+}
+function drawTurboOverlay() {
+  if (!(S.mode === "train" && T && T.turbo)) return;
+  const g = cx1, w = city.width, h = city.height, s = Math.min(w, h);
+  g.fillStyle = "rgba(2,4,10,0.72)"; g.fillRect(0, 0, w, h);
+  const font = getComputedStyle(document.body).fontFamily;
+  g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = C.amber; g.font = `700 ${s * 0.05}px ${font}`;
+  g.fillText("TURBO-TRAINING", w / 2, h / 2 - s * 0.08);
+  g.fillStyle = "#fff"; g.font = `600 ${s * 0.04}px ${font}`;
+  g.fillText("Episode " + T.episode + " / " + TR.episodes, w / 2, h / 2);
+  g.fillStyle = "#8aa0c0"; g.font = `500 ${s * 0.026}px ${font}`;
+  g.fillText("Zufall ε " + Math.round(T.eps * 100) + " % · " + T.q.size + " Situationen bekannt", w / 2, h / 2 + s * 0.06);
+  const bw = s * 0.5, bx = w / 2 - bw / 2, by = h / 2 + s * 0.11;
+  g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(bx, by, bw, s * 0.012);
+  g.fillStyle = C.amber; g.fillRect(bx, by, bw * T.episode / TR.episodes, s * 0.012);
+}
+function drawCar(g, x, y, lane, col, L, W, a) {
+  const vert = lane < 2, cw = vert ? W : L, ch = vert ? L : W;
+  g.globalAlpha = 0.25 * a; g.fillStyle = col;
+  g.fillRect(x - cw * 0.9, y - ch * 0.9, cw * 1.8, ch * 1.8);
+  g.globalAlpha = 0.95 * a;
+  g.fillRect(x - cw / 2, y - ch / 2, cw, ch);
+  g.globalAlpha = 1;
+}
+
+// ---------- decision landscape ----------
+const disp = new Float32Array(49); const dispKnown = new Float32Array(49);
+let landHover = null, dragging = null;
+function heightOf(adv) { return Math.sign(adv) * Math.log1p(Math.abs(adv)) / Math.log1p(800) * 1.9; }
+function currentLayer() {
+  if (S.pin) return S.pin;
+  const th = S.thought; return th ? [th.state[2], th.state[3]] : [1, 0];
+}
+function drawLand(dt) {
+  const { w, h } = fitCanvas(land); const g = cx2;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  const table = activeTable();
+  const [eb, cl] = currentLayer();
+  const k = 1 - Math.exp(-dt * 4);
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+    const q = table.get(i + "," + j + "," + eb + "," + cl);
+    const n = i * 7 + j;
+    disp[n] += ((q ? heightOf(q[1] - q[0]) : 0) - disp[n]) * k;
+    dispKnown[n] += ((q ? 1 : 0) - dispKnown[n]) * k;
+  }
+
+  const yaw = S.yaw, pitch = 0.62;
+  const sc = Math.min(w / 10.5, (h - 50) / 7.6);
+  const ox = w / 2, oy = h * 0.5 + cssPx(1.2);
+  const P = (x, z, y) => {
+    const xr = x * Math.cos(yaw) - z * Math.sin(yaw), zr = x * Math.sin(yaw) + z * Math.cos(yaw);
+    return { x: ox + xr * sc, y: oy + zr * sc * Math.sin(pitch) - y * sc * Math.cos(pitch) * 0.9, z: zr };
+  };
+  const cells = [];
+  for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) {
+    const x = i - 3, z = j - 3, n = i * 7 + j;
+    cells.push({ i, j, x, z, hgt: disp[n], known: dispKnown[n], depth: P(x, z, 0).z });
+  }
+  cells.sort((a, b) => a.depth - b.depth);
+  const font = getComputedStyle(document.body).fontFamily;
+  const drawCell = c => {
+    const s = 0.42, y = c.hgt;
+    const col = y >= 0 ? [255, 79, 216] : [61, 232, 255];
+    const a = c.known;
+    const top = [P(c.x - s, c.z - s, y), P(c.x + s, c.z - s, y), P(c.x + s, c.z + s, y), P(c.x - s, c.z + s, y)];
+    if (a < 0.05) {
+      const p = P(c.x, c.z, 0);
+      g.fillStyle = "rgba(100,130,180,0.25)"; g.beginPath(); g.arc(p.x, p.y, sc * 0.05, 0, Math.PI * 2); g.fill();
+      return;
+    }
+    const base = top.map((p, idx) => P([c.x - s, c.x + s, c.x + s, c.x - s][idx], [c.z - s, c.z - s, c.z + s, c.z + s][idx], 0));
+    g.strokeStyle = `rgba(${col},${0.35 * a})`; g.lineWidth = 1;
+    for (let m = 0; m < 4; m++) { g.beginPath(); g.moveTo(base[m].x, base[m].y); g.lineTo(top[m].x, top[m].y); g.stroke(); }
+    // side faces
+    for (let m = 0; m < 4; m++) {
+      const m2 = (m + 1) % 4;
+      g.fillStyle = `rgba(${col},${0.07 * a})`;
+      g.beginPath(); g.moveTo(base[m].x, base[m].y); g.lineTo(base[m2].x, base[m2].y); g.lineTo(top[m2].x, top[m2].y); g.lineTo(top[m].x, top[m].y); g.closePath(); g.fill();
+    }
+    const intensity = Math.min(1, Math.abs(y) / 1.6);
+    g.fillStyle = `rgba(${col},${(0.18 + 0.5 * intensity) * a})`;
+    g.strokeStyle = `rgba(${col},${0.9 * a})`; g.lineWidth = 1.2;
+    g.beginPath(); top.forEach((p, m) => m ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.stroke();
+    c.screen = P(c.x, c.z, y);
+  };
+  const below = cells.filter(c => c.hgt < 0), above = cells.filter(c => c.hgt >= 0);
+  below.forEach(drawCell);
+  // glass plane
+  const E = 3.55, gp = [P(-E, -E, 0), P(E, -E, 0), P(E, E, 0), P(-E, E, 0)];
+  g.fillStyle = "rgba(160,200,255,0.07)"; g.strokeStyle = "rgba(160,220,255,0.45)"; g.lineWidth = 1;
+  g.beginPath(); gp.forEach((p, m) => m ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = "rgba(160,220,255,0.08)";
+  for (let t = -3.5; t <= 3.5; t += 1) {
+    let a = P(t, -E, 0), b = P(t, E, 0); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    a = P(-E, t, 0); b = P(E, t, 0); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  }
+  above.forEach(drawCell);
+  // axis labels
+  g.font = `500 ${Math.max(cssPx(0.75), sc * 0.28)}px ${font}`; g.textAlign = "center"; g.textBaseline = "middle";
+  for (let t = 0; t < 7; t++) {
+    let p = P(t - 3, -E - 0.45, 0); g.fillStyle = "rgba(43,255,136,0.75)"; g.fillText(BIN_LABEL[t], p.x, p.y);
+    p = P(-E - 0.55, t - 3, 0); g.fillStyle = "rgba(255,59,92,0.8)"; g.fillText(BIN_LABEL[t], p.x, p.y);
+  }
+
+  // probe + thought trail
+  const th = S.thought;
+  if (th && th.state[2] === eb && th.state[3] === cl) {
+    const pts = S.trail.map(t => P(t.g - 3, t.r - 3, disp[t.g * 7 + t.r] + 0.05));
+    for (let m = 1; m < pts.length; m++) {
+      g.strokeStyle = `rgba(255,255,255,${(m / pts.length) * 0.6})`; g.lineWidth = 1 + (m / pts.length) * 2;
+      g.beginPath(); g.moveTo(pts[m - 1].x, pts[m - 1].y); g.lineTo(pts[m].x, pts[m].y); g.stroke();
+    }
+    const n = th.state[0] * 7 + th.state[1];
+    const top = P(th.state[0] - 3, th.state[1] - 3, disp[n]), bottom = P(th.state[0] - 3, th.state[1] - 3, -2.6), sky = P(th.state[0] - 3, th.state[1] - 3, 3);
+    const col = th.gate ? "#8aa0c0" : th.action ? C.sw : C.hold;
+    const gr = g.createLinearGradient(sky.x, sky.y, bottom.x, bottom.y);
+    gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, col); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.strokeStyle = gr; g.lineWidth = 3; g.beginPath(); g.moveTo(sky.x, sky.y); g.lineTo(bottom.x, bottom.y); g.stroke();
+    const pr = sc * (0.18 + 0.03 * Math.sin(tClock * 2));
+    g.shadowColor = col; g.shadowBlur = 20; g.fillStyle = "#fff";
+    g.beginPath(); g.arc(top.x, top.y, sc * 0.09, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.ellipse(top.x, top.y, pr * 1.6, pr * 1.6 * Math.sin(pitch), 0, 0, Math.PI * 2); g.stroke();
+    g.shadowBlur = 0;
+  } else if (th) {
+    g.fillStyle = "rgba(207,230,255,0.6)"; g.font = `500 ${Math.max(cssPx(0.75), sc * 0.28)}px ${font}`;
+    g.fillText("Aktueller Zustand liegt auf einer anderen Ebene", w / 2, h - sc * 0.9);
+  }
+  // training: the cell that was just updated flashes
+  if (S.mode === "train" && T && T.flash) {
+    T.flash.t += dt;
+    const [fg, fr, fe, fc] = T.flash.key.split(",").map(Number);
+    if (fe === eb && fc === cl && T.flash.t < 0.8) {
+      const fp = P(fg - 3, fr - 3, disp[fg * 7 + fr]);
+      g.strokeStyle = C.amber; g.globalAlpha = 1 - T.flash.t / 0.8; g.lineWidth = 3;
+      g.beginPath(); g.ellipse(fp.x, fp.y, sc * (0.5 + T.flash.t), sc * (0.5 + T.flash.t) * Math.sin(pitch), 0, 0, Math.PI * 2); g.stroke();
+      g.globalAlpha = 1;
+    }
+  }
+  // layer chips
+  renderChips(eb, cl);
+  land._cells = cells;
+}
+const LAYERS = [[0, 0], [1, 0], [2, 0], [3, 0], [1, 1]];
+const LAYER_NAMES = { "0,0": "vor Mindestgrün", "1,0": "kurz", "2,0": "mittel", "3,0": "lang", "1,1": "Räumung" };
+let chipKey = "";
+function renderChips(eb, cl) {
+  const key = eb + "," + cl + "," + (S.pin ? S.pin.join() : "");
+  if (key === chipKey) return; chipKey = key;
+  const box = $("layers"); box.innerHTML = "";
+  const list = LAYERS.some(l => l[0] === eb && l[1] === cl) ? LAYERS : LAYERS.concat([[eb, cl]]);
+  for (const l of list) {
+    const el = document.createElement("button");
+    const name = LAYER_NAMES[l.join()] || ("Räumung · " + PHASE_LABEL[l[0]]);
+    el.className = "chip" + (l[0] === eb && l[1] === cl ? " on" : "") + (S.pin && S.pin.join() === l.join() ? " pinned" : "");
+    el.textContent = name;
+    el.title = "Ebene festhalten (nochmals klicken: dem Modell folgen)";
+    el.onclick = () => { S.pin = S.pin && S.pin.join() === l.join() ? null : l; chipKey = ""; };
+    box.appendChild(el);
+  }
+}
+land.addEventListener("pointerdown", e => { dragging = { x: e.clientX, yaw: S.yaw }; land.setPointerCapture(e.pointerId); });
+land.addEventListener("pointerup", () => { dragging = null; });
+land.addEventListener("pointermove", e => {
+  const r = land.getBoundingClientRect();
+  if (dragging) { S.yaw = dragging.yaw + (e.clientX - dragging.x) * 0.01; return; }
+  const dpr = land.width / r.width, mx = (e.clientX - r.left) * dpr, my = (e.clientY - r.top) * dpr;
+  let best = null, bd = 1e9;
+  for (const c of land._cells || []) {
+    if (!c.screen) continue;
+    const d = Math.hypot(c.screen.x - mx, c.screen.y - my); if (d < bd) { bd = d; best = c; }
+  }
+  const tip = $("tip");
+  if (best && bd < land.width / 22) {
+    const [eb, cl] = currentLayer();
+    const q = activeTable().get(best.i + "," + best.j + "," + eb + "," + cl);
+    tip.style.display = "block";
+    tip.style.left = Math.min(r.width - 240, e.clientX - r.left + 12) + "px"; tip.style.top = (e.clientY - r.top + 12) + "px";
+    tip.innerHTML = `Grün ${BIN_LABEL[best.i]} · Rot ${BIN_LABEL[best.j]} · ${LAYER_NAMES[eb + "," + cl] || "Räumung"}<br>` +
+      (q ? `halten ${(-q[0]).toFixed(1)} · wechseln ${(-q[1]).toFixed(1)}<br><b style="color:${q[1] > q[0] ? C.sw : C.hold}">→ ${q[1] > q[0] ? "WECHSELN" : "HALTEN"}</b>`
+         : "nie erlebt");
+  } else tip.style.display = "none";
+});
+land.addEventListener("pointerleave", () => { $("tip").style.display = "none"; });
+
+// ---------- oscilloscope ----------
+function drawOsc() {
+  const { w, h } = fitCanvas(osc); const g = cx3;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  const mid = h / 2;
+  g.fillStyle = "rgba(255,79,216,0.05)"; g.fillRect(0, 0, w, mid);
+  g.fillStyle = "rgba(61,232,255,0.05)"; g.fillRect(0, mid, w, mid);
+  g.strokeStyle = "rgba(160,220,255,0.3)"; g.lineWidth = 1; g.beginPath(); g.moveTo(0, mid); g.lineTo(w, mid); g.stroke();
+  const n = 120, dx = w / (n - 1), off = n - S.osc.length;
+  S.osc.forEach((o, i) => {
+    const x = (off + i) * dx;
+    if (o.sw) { g.strokeStyle = o.forced ? "rgba(255,176,32,0.9)" : "rgba(255,79,216,0.7)"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  });
+  g.lineWidth = Math.min(cssPx(0.15), Math.max(1.5, h * 0.03));
+  for (let i = 1; i < S.osc.length; i++) {
+    const a = S.osc[i - 1], b = S.osc[i];
+    const ya = mid - heightOf(a.adv) / 1.9 * mid * 0.9, yb = mid - heightOf(b.adv) / 1.9 * mid * 0.9;
+    g.strokeStyle = b.gate ? "rgba(138,160,192,0.6)" : !b.known ? "rgba(255,255,255,0.35)" : b.adv > 0 ? C.sw : C.hold;
+    g.beginPath(); g.moveTo((off + i - 1) * dx, ya); g.lineTo((off + i) * dx, yb); g.stroke();
+  }
+  g.fillStyle = "rgba(111,139,176,0.9)"; g.font = `500 ${cssPx(0.72)}px ${getComputedStyle(document.body).fontFamily}`;
+  g.textBaseline = "top"; g.textAlign = "left"; g.fillText("GEDANKENVERLAUF · 2 MIN", 4, 2);
+}
+
+// ---------- learning curve ----------
+const curveCv = document.getElementById("curve"), cx4 = curveCv.getContext("2d");
+function drawCurve() {
+  if (S.mode !== "train" || !T) return;
+  const { w, h } = fitCanvas(curveCv); const g = cx4;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+  const font = getComputedStyle(document.body).fontFamily, fs = Math.max(cssPx(0.72), h * 0.075);
+  const L = fs * 3.4, R = w - fs * 0.8, Tp = fs * 2.8, B = h - fs * 1.5;
+  const all = T.curve.map(c => c[1]).concat(QDATA.curve5.map(c => c[1]), [T.ref.fixed]);
+  const ymax = Math.ceil(Math.max(20, ...all) / 10) * 10;
+  const X = e => L + (R - L) * e / TR.episodes, Y = v => B - (B - Tp) * Math.min(v, ymax) / ymax;
+  g.font = `500 ${fs}px ${font}`; g.textBaseline = "middle"; g.textAlign = "right"; g.fillStyle = "#6f8bb0";
+  g.strokeStyle = "rgba(160,220,255,0.12)"; g.lineWidth = 1;
+  for (let v = 0; v <= ymax; v += ymax / 4) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.fillText(v + " s", L - fs * 0.3, Y(v)); }
+  g.textAlign = "center"; g.textBaseline = "top";
+  for (const e of [0, 100, 200, 300, 400, 500]) g.fillText(e, X(e), B + fs * 0.3);
+  g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = "#8aa0c0";
+  g.fillText("LERNKURVE · Ø Wartezeit Rushhour N–S über Episoden (tiefer = besser)", 0, 0);
+  g.fillStyle = C.amber; g.fillText("━ live", 0, fs * 1.25);
+  g.fillStyle = "rgba(207,230,255,0.6)"; g.fillText("┅ Lauf 5 aus dem Repo", fs * 5, fs * 1.25);
+  const ref = (v, col, label, below) => {
+    g.strokeStyle = col; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.setLineDash([]);
+    g.fillStyle = col; g.textAlign = "right"; g.textBaseline = below ? "top" : "bottom"; g.fillText(label + " " + v.toFixed(1) + " s", R, Y(v) + (below ? 2 : -2));
+  };
+  ref(T.ref.fixed, "rgba(255,59,92,0.85)", "feste Ampel", false);
+  ref(T.ref.faust, "rgba(43,255,136,0.75)", "Faustregel", true);
+  const line = (pts, col, width, dash) => {
+    g.strokeStyle = col; g.lineWidth = width; g.setLineDash(dash || []);
+    g.beginPath(); pts.forEach(([e, v], i) => i ? g.lineTo(X(e), Y(v)) : g.moveTo(X(e), Y(v))); g.stroke(); g.setLineDash([]);
+  };
+  line(QDATA.curve5, "rgba(207,230,255,0.35)", 1.5, [2, 3]);
+  line(T.curve, C.amber, 2.5);
+  const lastP = T.curve[T.curve.length - 1];
+  g.fillStyle = "#fff"; g.shadowColor = C.amber; g.shadowBlur = 10;
+  g.beginPath(); g.arc(X(lastP[0]), Y(lastP[1]), 3.5, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0;
+  g.textAlign = "center"; g.textBaseline = "bottom"; g.fillStyle = C.amber;
+  g.fillText(lastP[1].toFixed(1) + " s", Math.min(Math.max(X(lastP[0]), L + fs * 2), R - fs * 2), Y(lastP[1]) - 6);
+}
+
+// ---------- needle ----------
+let needle = 0.5;
+function drawNeedle(dt) {
+  const th = S.thought; let target = 0.5;
+  if (th && th.known) target = 0.5 + 0.47 * Math.sign(th.adv) * confidence(th.adv);
+
+  needle += (target - needle) * (1 - Math.exp(-dt * 6));
+  const el = $("needle"); el.style.left = (needle * 100).toFixed(2) + "%";
+  const col = needle > 0.5 ? C.sw : C.hold; el.style.boxShadow = `0 0 14px ${col}, 0 0 4px #fff`;
+}
+
+// ---------- sound ----------
+let AC = null, osc1 = null, gain1 = null, filt = null;
+function toggleSound() {
+  S.sound = !S.sound; $("sound").textContent = S.sound ? "♪ an" : "♪ aus"; $("sound").classList.toggle("on", S.sound);
+  if (S.sound && !AC) {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    osc1 = AC.createOscillator(); osc1.type = "sawtooth";
+    filt = AC.createBiquadFilter(); filt.type = "lowpass"; filt.frequency.value = 400;
+    gain1 = AC.createGain(); gain1.gain.value = 0;
+    osc1.connect(filt).connect(gain1).connect(AC.destination); osc1.start();
+  }
+  if (AC) AC.resume();
+}
+function updateSound() {
+  if (!AC) return;
+  const th = S.thought, now = AC.currentTime;
+  const on = S.sound && S.playing;
+  const conf = th && th.known ? confidence(th.adv) : 0.1;
+  const base = th && th.known ? (th.adv > 0 ? 82 : 55) : 65;
+  osc1.frequency.setTargetAtTime(base * (1 + conf * 0.5), now, 0.2);
+  filt.frequency.setTargetAtTime(250 + conf * 1400, now, 0.2);
+  gain1.gain.setTargetAtTime(on ? 0.035 + conf * 0.05 : 0, now, 0.15);
+}
+function sfx(kind) {
+  if (!AC || !S.sound) return;
+  const o = AC.createOscillator(), gg = AC.createGain(), now = AC.currentTime;
+  o.type = kind === "rule" ? "square" : "sine";
+  if (kind === "rule") { o.frequency.setValueAtTime(880, now); o.frequency.setValueAtTime(660, now + 0.15); }
+  else { o.frequency.setValueAtTime(320, now); o.frequency.exponentialRampToValueAtTime(1400, now + 0.25); }
+  gg.gain.setValueAtTime(0.0001, now); gg.gain.exponentialRampToValueAtTime(kind === "rule" ? 0.05 : 0.08, now + 0.02);
+  gg.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+  o.connect(gg).connect(AC.destination); o.start(now); o.stop(now + 0.45);
+}
+
+// ---------- input ----------
+let hoverLane = null;
+function laneAt(e) {
+  if (S.mode === "train") return null;
+  const r = city.getBoundingClientRect(), dpr = city.width / r.width;
+  const dx = (e.clientX - r.left) * dpr - G.cx, dy = (e.clientY - r.top) * dpr - G.cy;
+  if (Math.hypot(dx, dy) < G.w * 1.2) return null;
+  return Math.abs(dy) > Math.abs(dx) ? (dy < 0 ? 0 : 1) : (dx > 0 ? 2 : 3);
+}
+city.addEventListener("pointermove", e => { hoverLane = laneAt(e); city.style.cursor = hoverLane === null ? "default" : "pointer"; });
+city.addEventListener("pointerleave", () => { hoverLane = null; });
+city.addEventListener("click", e => { const l = laneAt(e); if (l !== null) burst(l); });
+function burst(lane) { if (S.mode !== "drive") return; S.sim.extra[lane] += 6; }
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === "h" || k === "?") { showIntro($("intro").hidden); return; }
+  if (k === "escape") { if (!$("intro").hidden) showIntro(false); else if (S.scene >= 0) endDemo(); return; }
+  if (!$("intro").hidden) return;
+  // presenter clickers send PageDown/PageUp; in the demo the arrow keys move between scenes too
+  const next = k === "pagedown" || (S.scene >= 0 && k === "arrowright");
+  const prev = k === "pageup" || (S.scene >= 0 && k === "arrowleft");
+  if (next || prev) {
+    e.preventDefault();
+    if (S.scene < 0) showScene(0);
+    else if (next) (S.scene === SCENES.length - 1 ? endDemo() : showScene(S.scene + 1));
+    else showScene(S.scene - 1);
+    return;
+  }
+  if (k === " ") { e.preventDefault(); if (T && S.mode === "train") setTurbo(false); setPlaying(!S.playing); }
+  else if (k === "arrowright") { setPlaying(false); if (T && S.mode === "train") setTurbo(false); advance(); }
+  else if (k === "m") setMode(S.mode === "train" ? "drive" : "train");
+  else if (k === "d") (S.scene >= 0 ? endDemo() : showScene(0));
+  else if (k === "t") toggleSound();
+  else if (S.mode !== "drive") return;
+  else if (k === "r") reset();
+  else if ("nsow".includes(k) && k.length === 1) burst("nsow".indexOf(k));
+  else for (const [bk, b] of Object.entries(BRAINS)) if (b.key === k) setBrain(bk);
+});
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(ts) {
+  const dt = Math.min(0.1, (ts - last) / 1000); last = ts; tClock += dt;
+  if (S.mode === "train" && T && T.turbo) {
+    const t0 = performance.now(), target = T.episode + 1;
+    while (!T.done && T.episode < target && performance.now() - t0 < 14) trainStep(false);
+    T.last = null;
+    if (T.done) setTurbo(false);
+    updateHud();
+  } else if (S.playing) {
+    S.acc += dt * S.speed; let n = 0;
+    while (S.acc >= 1 && n < 40) { S.acc -= 1; advance(); n++; }
+    if (n >= 40) S.acc = 0;
+  }
+  if (S.mode === "train" && T && S.sim !== T.sim) { S.sim = T.sim; cars.clear(); flyers.length = 0; S.trail = []; }
+  if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) $("banner").classList.remove("show"); }
+  drawCity(dt); drawTurboOverlay(); drawLand(dt);
+  if (S.mode === "train") drawCurve(); else { drawOsc(); drawNeedle(dt); }
+  updateSound();
+  requestAnimationFrame(frame);
+}
+// URL-Parameter: ?brain=faust&traffic=normal&speed=8&warm=180 (warm: so viele Sekunden vorrechnen)
+const URLP = new URLSearchParams(location.search);
+if (PRESETS[URLP.get("traffic")]) S.rates = PRESETS[URLP.get("traffic")].rates.slice();
+reset(); setBrain(BRAINS[URLP.get("brain")] ? URLP.get("brain") : "agent500");
+setSpeed(SPEEDS.includes(+URLP.get("speed")) ? +URLP.get("speed") : 2); setRates(S.rates);
+showIntro(URLP.get("intro") !== "0");
+if (URLP.get("demo") === "1") { showIntro(false); showScene(0); }
+else if (URLP.get("mode") === "train") {
+  setMode("train");
+  const pre = Math.min(TR.episodes, +URLP.get("train") || 0);
+  while (T.episode < pre && !T.done) trainStep(false);
+  setTurbo(false); S.sim = T.sim;
+  for (let i = 0, n = Math.min(3600, +URLP.get("warm") || 0); i < n; i++) trainTick();
+  updateHud();
+} else {
+  for (let i = 0, n = Math.min(3600, +URLP.get("warm") || 0); i < n; i++) tick();
+}
+flyers.length = 0; waves.length = 0; $("banner").classList.remove("show"); bannerTimer = 0;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

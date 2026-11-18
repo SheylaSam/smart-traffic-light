@@ -79,3 +79,66 @@ Hinweis zum Vorgehen; das Hochladen selbst gehört zum nächsten Arbeitspaket (H
 - Die Läufe sind fest: Seed, Szenario und Ausschnitt lassen sich im Widget nicht ändern. Ein lokaler Server, der denselben Player mit frisch berechneten Läufen für beliebige Seeds ausliefert, ist offen (Issue #17).
 - Der Ausschnitt zeigt 15 von 60 Minuten. Das Ergebnis über die ganze Stunde und über alle Testläufe steht am Ende des Abspielens und in Kapitel 4.
 - Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung; die Fahrzeugbilder sind zwischen diskreten Zuständen interpoliert.
+
+## Q·CORE: das Modell live erleben
+
+[`q-core.html`](q-core.html) ist kein Replay, sondern eine Live-Ansicht. Die Simulation läuft im Browser, und die Q-Tabellen von Lauf 5 entscheiden jede Sekunde selbst. Die Datei läuft per Doppelklick, ohne Server und ohne Internet. Daten und Schriften sind eingebettet, rund 150 kB.
+
+Oben schaltet ein Schalter zwischen zwei Modi (Taste M):
+
+- **◉ Fahren:** das fertige Modell erleben. Links wählst du, wer steuert (lernende Ampel nach 0, 50 oder 500 Episoden, Faustregel, feste Ampel), wie viel Verkehr kommt, und kannst einen Stau auslösen.
+- **◆ Training:** zusehen, wie das Modell durch Reinforcement Learning lernt (Abschnitt unten).
+
+Die drei Panels:
+
+- **A · Kreuzung:** Die Kugel in der Mitte ist das Modell. Ihre Farbe zeigt, wozu es neigt (Cyan: halten, Magenta: wechseln). Ihr Ring zeigt, wie sicher es ist. Die Autos verfärben sich mit der Wartezeit. Oben rechts steht der Zustand, wie ihn das Modell sieht, unten die Kennzahlen.
+- **B · Gedächtnis:** Die Q-Tabelle als 3D-Gelände für die aktuelle Phase der Grünzeit (Achsen: Autos auf Grün × Autos auf Rot). Hoch heisst wechseln, tief heisst halten, dunkel heisst nie erlebt. Der Lichtpunkt zeigt den aktuellen Zustand. Mit der Maus lässt sich das Gelände drehen und einzelne Felder ansehen.
+- **C · Entscheidung:** Die zwei erwarteten Zukünfte (−Q ≈ künftige Wartesekunden, abgezinst mit γ = 0,98) als Waage, dazu ein Verlauf über zwei Minuten. Greifen feste Regeln ein (Wartezeit-Schutz, Maximalgrün), erscheint ein Banner „Regel des Menschen“.
+
+Steuern die Faustregel oder die feste Ampel, denkt die trainierte Ampel im Hintergrund mit. „Gleiche Meinung“ zeigt, wie oft sie gleich entschieden hätte. Gegen die Faustregel waren es in einem Probelauf (Rushhour Nord–Süd, 10 min) 98 %. Das ist ein Einzellauf und keine Kennzahl für die Folien.
+
+### Modus „Training“: wie das Reinforcement Learning eingebaut ist
+
+Die Ampel startet mit leerem Gedächtnis und lernt im Browser nach demselben Ablauf wie `training/loop.py`: tabellarisches Q-Learning, α = 0,1, γ = 0,98, ε linear von 1,0 auf 0,05 über 500 Episoden. Jede Episode ist eine Stunde mit zufällig gezogenem Szenario (±15 % gestreut). Alle 10 Episoden misst eine gierige Probefahrt die Lernkurve (Rushhour Nord–Süd, 3 Seeds).
+
+- **Zeitlupe** (oben ▶ Start, +1 s, Tempo 1–8×): Jede Sekunde wird ein Lernschritt gezeigt. Dazu gehören Situation s, Aktion a (🎲 Zufall oder aus Wissen), Belohnung r = −wartende Autos und die Update-Formel mit den echten Zahlen. Im Gedächtnis markiert ein Ring das Feld, das gerade angepasst wurde.
+- **Turbo:** rechnet eine Episode pro Bild. Die 500 Episoden laufen in rund 9 Sekunden durch, das Gedächtnis wächst sichtbar, und die Lernkurve sinkt. Zum Vergleich zeigt die Kurve Lauf 5 aus dem Repo (gepunktet) sowie die feste Ampel und die Faustregel auf denselben Probe-Seeds.
+- **Gelerntes testen:** übernimmt die live trainierte Tabelle als „★ selbst trainiert“ in den Fahrmodus.
+
+Die Zufallszahlen im Browser sind andere als in Python. Die live trainierte Tabelle ist deshalb ähnlich, aber nicht identisch mit Lauf 5. In Probeläufen kannte sie nach 500 Episoden 269 bis 271 Situationen (Lauf 5: 275). Die Lernkurve endete bei rund 7 s, auf dem Niveau der Faustregel.
+
+### Geführte Demo für die Präsentation
+
+**🎬 Demo** (oben, Taste D oder `q-core.html?demo=1`) führt in sechs Szenen durch die Geschichte:
+
+1. feste Ampel
+2. Ampel ohne Wissen
+3. Lernen durch Belohnung (Zeitlupe)
+4. 500 Stunden im Zeitraffer
+5. die trainierte Ampel
+6. die Pointe mit der Faustregel
+
+Jede Szene stellt Modus, Steuerung, Verkehr und Tempo selbst ein. Weiter geht es mit „Weiter →“, mit Bild ↓ / Bild ↑ (Presenter-Klicker) oder den Pfeiltasten, beenden mit Esc.
+
+### Bedienung und Parameter
+
+Tasten: Leertaste Start/Pause · → eine Sekunde · M Modus · D Demo · 1–5 Steuerung · N S O W Stau · R Neustart · T Ton · H Hilfe.
+
+URL-Parameter:
+
+| Parameter | Wirkung |
+|---|---|
+| `intro=0` | ohne Startkarte |
+| `demo=1` | Demo ab Szene 1 |
+| `brain=agent0\|agent50\|agent500\|faust\|tages` | Steuerung im Fahrmodus |
+| `traffic=normal\|rush_ns\|rush_ow` | Verkehr |
+| `speed=1\|2\|4\|8` | Tempo |
+| `warm=N` | N Sekunden vorrechnen |
+| `mode=train&train=N` | Training mit N vortrainierten Episoden öffnen |
+
+### Prüfung und Neubau
+
+- **Gleiche Rechnung wie Python:** `PYTHONPATH=src python scripts/verify_qcore.py` (braucht Node) spielt 12 Stunden-Läufe mit identischen Ankünften in Python und JavaScript ab. Dazu gehören Agent, Faustregel und feste Ampel sowie Überlast-Fälle mit Wartezeit-Schutz und Maximalgrün. Aktionen, Warteschlangen, Wartezeiten und Eingriffe müssen jede Sekunde gleich sein.
+- **Klicktest:** `node scripts/e2e_qcore.mjs docs/widget/q-core.html` (braucht Google Chrome) bedient die Seite in einem echten Headless-Chrome über das DevTools-Protokoll. 17 Prüfungen decken Startkarte, Abspielen, alle Steuerungen, Stau, Drehen, Moduswechsel, Zeitlupe, Turbo bis 500 Episoden, Übernehmen, Löschen, Ton, Tasten, Fenstergrössen und Demo ab. Screenshots landen in `outputs/qcore-e2e/`.
+- **Neu bauen:** `python scripts/build_qcore.py` setzt Q-Tabellen, Lernkurve und Schriften in die Vorlage `src/smart_traffic/replay/qcore.html` ein. Die Schriften Orbitron und JetBrains Mono stehen unter der SIL Open Font License 1.1; die Lizenztexte liegen in `src/smart_traffic/replay/fonts/`.
+- **Stil:** Q·CORE ist bewusst dunkel im Sci-Fi-Stil gehalten und weicht damit vom Hausstil der Kapitel-Widgets ab.
