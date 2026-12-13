@@ -1,6 +1,6 @@
 # Präsentation und Video
 
-[`index.html`](index.html) ist die Präsentation, und dieselbe Seite wird als Video aufgenommen. Sie hat 13 Folien im Format 16:9. Sechs davon sind Live-Ansichten in 3D, alle aus [`duell3d.html`](duell3d.html): der Problem-Film, die vier Kapitel als Duell und «So denkt die Ampel». Die übrigen Folien bauen sich animiert auf; auf der Titelfolie läuft die 3D-Stadt im Hintergrund.
+[`index.html`](index.html) ist die Präsentation, und dieselbe Seite wird als Video aufgenommen. Sie ist auch der einfachste Weg, das ganze Projekt anzuschauen: Alles, was die Kapitel-Widgets in [`docs/widget/`](../widget/README.md) einzeln zeigen, ist hier eingebaut. Sie hat 13 Folien im Format 16:9. Sechs davon sind Live-Ansichten in 3D, alle aus [`duell3d.html`](duell3d.html): der Problem-Film, die vier Kapitel als Duell und «So denkt die Ampel». Die übrigen Folien bauen sich animiert auf; auf der Titelfolie läuft die 3D-Stadt im Hintergrund.
 
 | Nr. | Folie | Inhalt |
 |---|---|---|

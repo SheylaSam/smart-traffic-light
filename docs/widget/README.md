@@ -1,5 +1,7 @@
 # Präsentations-Widgets
 
+> Wer das Projekt nur anschauen will, öffnet die [Präsentation](../praesentation/README.md): Sie zeigt dieselben Läufe als 3D-Duell und alles Übrige an einem Ort. Die Widgets hier sind die flache Ansicht mit allen Details, und aus ihnen stammen die Replay-Daten der Präsentation.
+
 Vier eigenständige HTML-Dateien, eine pro Kapitel der Präsentation. Jede zeigt zwei Kreuzungen nebeneinander, die **dieselben Autos** sehen: links die feste Ampel (Tagesplan), rechts die lernende Ampel. Die Widgets spielen nur ab, was vorher berechnet wurde; sie rechnen nichts nach und trainieren nichts.
 
 | Datei | Kapitel | Szenario | Seed | Was zu sehen ist |
