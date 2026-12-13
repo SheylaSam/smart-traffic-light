@@ -23,7 +23,7 @@ Das Projekt soll direkt zeigen, was im Kurs behandelt wurde: MDP (Zustand, Aktio
 **Nicht-Ziele**
 - Mehrere Kreuzungen, Abbieger, Fussgänger, Fahrphysik, SUMO.
 - Deep RL (DQN, PPO). Höchstens als Ausblick in der Präsentation.
-- Eine zweite Simulation in JavaScript. Gerechnet wird ausschliesslich in Python.
+- Eine zweite Simulation in JavaScript. Gerechnet wird ausschliesslich in Python. **Ausnahme (Entscheid 13.12.2026):** Q·CORE (`docs/widget/q-core.html`) enthält eine Zeile-für-Zeile-Kopie des Simulationskerns in JavaScript, damit man das Lernen im Browser zeigen kann. Alle Zahlen in `docs/results/` kommen weiter aus Python; dass die Kopie gleich rechnet, prüft `scripts/verify_qcore.py` in der CI.
 
 **Anti-Ziele** (wäre ein Misserfolg, auch wenn es technisch läuft)
 - Ein Ergebnis, das nach Rosinenpickerei aussieht: ein einzelner günstiger Lauf oder eine absichtlich schlecht eingestellte feste Ampel.

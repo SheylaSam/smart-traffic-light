@@ -85,6 +85,8 @@ Lauf 1 (`models/`, `docs/results/`, `docs/widget/`) bleibt unverändert und wird
 
 Für die Hazu-Präsentation gibt es pro Kapitel ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft als Datei ohne Server direkt im Browser; ohne Internet fällt nur die Schrift Lato (sonst von Google Fonts) auf Helvetica Neue oder Arial zurück. Was die Kapitel zeigen, welcher Seed warum gewählt wurde und wie die Widgets in Hazu eingebettet werden, steht in [docs/widget/README.md](docs/widget/README.md).
 
+**Q·CORE** ([`docs/widget/q-core.html`](docs/widget/q-core.html)) ist eine interaktive Live-Ansicht des Modells für die Präsentation: Im Modus „Fahren“ entscheidet die trainierte Q-Tabelle live, und man sieht, was sie „denkt“. Im Modus „Training“ lernt die Ampel im Browser mit Belohnung, ε-greedy und Q-Update, mit Zeitlupe, Turbo und Lernkurve. Dazu gibt es eine geführte Demo in sechs Szenen. Datei herunterladen und im Browser öffnen, sie läuft ohne Server und ohne Internet. Details in [docs/widget/README.md](docs/widget/README.md#qcore-das-modell-live-erleben).
+
 ## Struktur
 
 ```text
