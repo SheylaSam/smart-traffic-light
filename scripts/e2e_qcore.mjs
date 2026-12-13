@@ -10,7 +10,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 // Chrome profile and screenshots go to outputs/ (not versioned).
 const OUT = resolve(HERE, "..", "outputs", "qcore-e2e");
 mkdirSync(OUT, { recursive: true });
-const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// Anderes System: CHROME_PATH setzen, z. B. CHROME_PATH=/usr/bin/google-chrome (Linux).
+const CHROME = process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const htmlArg = process.argv[2];
 if (!htmlArg || !existsSync(htmlArg)) { console.error("usage: node scripts/e2e_qcore.mjs docs/widget/q-core.html"); process.exit(2); }
 const PAGE_URL = pathToFileURL(resolve(htmlArg)).href;

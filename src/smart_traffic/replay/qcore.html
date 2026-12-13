@@ -451,9 +451,10 @@ function trainStep(visual) {
   const sim = T.sim, sKey = T.state.join(",");
   const before = T.q.get(sKey);
   const qBefore = before ? before.slice() : [0, 0];
-  let action, explore = false;
+  let action, explore = false, guess = false;
   if (T.rng() < T.eps) { explore = true; action = T.rng() < 0.5 ? 0 : 1; }
-  else action = qBefore[0] === qBefore[1] ? (T.rng() < 0.5 ? 0 : 1) : (qBefore[1] > qBefore[0] ? 1 : 0);
+  else if (qBefore[0] === qBefore[1]) { guess = true; action = T.rng() < 0.5 ? 0 : 1; }
+  else action = qBefore[1] > qBefore[0] ? 1 : 0;
   const gate = sim.clearanceRemaining > 0 ? "clearance" : sim.greenElapsed < CFG.minGreen ? "mingreen" : null;
   sim.step(action);
   let waiting = 0; for (const l of sim.lanes) waiting += l.length;
@@ -464,7 +465,7 @@ function trainStep(visual) {
   const target = reward + TR.gamma * maxNext;
   qs[action] = old + TR.alpha * (target - old);
   T.steps++;
-  if (visual) T.last = { state: T.state.slice(), action, explore, reward, waiting, old, maxNext, target, nw: qs[action],
+  if (visual) T.last = { state: T.state.slice(), action, explore, guess, reward, waiting, old, maxNext, target, nw: qs[action],
                          qBefore, known: !!before, gate, eps: T.eps };
   T.state = next;
   if (sim.elapsed >= TR.seconds) endEpisode();
@@ -480,7 +481,7 @@ function trainTick() {
   const sim = T.sim, wasGreen = sim.clearanceRemaining === 0;
   trainStep(true);
   const L = T.last;
-  S.thought = { state: L.state, known: L.known, q: L.qBefore, tie: false, action: L.action, adv: L.qBefore[1] - L.qBefore[0], gate: L.gate };
+  S.thought = { state: L.state, known: L.known, q: L.qBefore, tie: L.guess, action: L.action, adv: L.qBefore[1] - L.qBefore[0], gate: L.gate };
   T.flash = { key: L.state.join(","), t: 0, up: L.nw >= L.old };
   S.trail.push({ g: L.state[0], r: L.state[1] }); if (S.trail.length > 14) S.trail.shift();
   if (sim === T.sim) {
@@ -500,7 +501,7 @@ function setTurbo(on) {
 function adoptTraining() {
   TABLES.own = new Map([...T.q].map(([k, v]) => [k, v.slice()]));
   BRAINS.own = { label: "selbst trainiert", name: "deine selbst trainierte Ampel", table: "own", learned: true, key: "6",
-                 note: "Gerade live trainiert (" + T.episode + " Episoden). Ähnlich, aber nicht identisch mit Lauf 5 aus dem Repo." };
+                 note: "Gerade live trainiert (" + T.episode + " Episoden). Ähnlich, aber nicht identisch mit Lauf " + QDATA.run + " aus dem Repo." };
   let el = document.querySelector('.brainbtn[data-k="own"]');
   if (!el) {
     el = document.createElement("button"); el.className = "btn brainbtn"; el.dataset.k = "own";
@@ -718,7 +719,9 @@ function updateTrainHud() {
     box.innerHTML = T.q.size ? `<div class="formula">Bereit (${T.q.size} Situationen bekannt). Drück <b>▶ Start</b> für die Zeitlupe oder <b>⏩ Turbo</b> zum Weitertrainieren.</div>` : `<div class="formula">Das Gedächtnis ist leer. Drück <b>▶ Start</b> für die Zeitlupe (jede Sekunde ein Lernschritt) oder <b>⏩ Turbo</b> für alle 500 Episoden.</div>`;
   } else {
     const word = L.action ? `<b style="color:${C.sw}">WECHSELN</b>` : `<b style="color:${C.hold}">HALTEN</b>`;
-    const why = L.explore ? `<em class="dice">🎲 Zufall (ε = ${Math.round(L.eps * 100)} %)</em>` : `<em style="font-style:normal;color:var(--hold)">aus Wissen</em>`;
+    const why = L.explore ? `<em class="dice">🎲 Zufall (ε = ${Math.round(L.eps * 100)} %)</em>`
+      : L.guess ? `<em class="dice">🎲 geraten (${L.known ? "beide Aktionen gleich bewertet" : "Situation noch unbekannt"})</em>`
+      : `<em style="font-style:normal;color:var(--hold)">aus Wissen</em>`;
     const gate = L.gate ? ` <small>(${L.gate === "clearance" ? "Räumung" : "Mindestgrün"}: Aktion wirkt gerade nicht)</small>` : "";
     box.innerHTML = `<div class="ls">
       <span>Situation s</span><div>Grün ${BIN_LABEL[L.state[0]]} · Rot ${BIN_LABEL[L.state[1]]} · ${PHASE_LABEL[L.state[2]]}${L.state[3] ? " · Räumung" : ""}</div>
@@ -1176,7 +1179,7 @@ function drawCurve() {
   g.textAlign = "left"; g.textBaseline = "top"; g.fillStyle = "#8aa0c0";
   g.fillText("LERNKURVE · Ø Wartezeit Rushhour N–S über Episoden (tiefer = besser)", 0, 0);
   g.fillStyle = C.amber; g.fillText("━ live", 0, fs * 1.25);
-  g.fillStyle = "rgba(207,230,255,0.6)"; g.fillText("┅ Lauf 5 aus dem Repo", fs * 5, fs * 1.25);
+  g.fillStyle = "rgba(207,230,255,0.6)"; g.fillText("┅ Lauf " + QDATA.run + " aus dem Repo", fs * 5, fs * 1.25);
   const ref = (v, col, label, below) => {
     g.strokeStyle = col; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(R, Y(v)); g.stroke(); g.setLineDash([]);
     g.fillStyle = col; g.textAlign = "right"; g.textBaseline = below ? "top" : "bottom"; g.fillText(label + " " + v.toFixed(1) + " s", R, Y(v) + (below ? 2 : -2));

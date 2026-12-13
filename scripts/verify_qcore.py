@@ -1,6 +1,6 @@
 """Prüft, dass die JavaScript-Simulation in q-core.html dasselbe rechnet wie Python.
 
-Python spielt Seed 2018 (rushhour_ns) und normal (2030) mit Agent Lauf 5 (500 Ep.), Faustregel und Tagesplan.
+Python spielt Seed 2018 (rushhour_ns) und normal (2030) mit dem Demo-Agenten (500 Ep., Lauf aus docs/results/summary.md), Faustregel und Tagesplan.
 Node bekommt dieselben Ankünfte und muss Sekunde für Sekunde dieselben Aktionen, Warteschlangen,
 Wartezeiten und Schutz-Eingriffe liefern. Bei Gleichstand der Q-Werte übernimmt JS die Python-Wahl.
 """
@@ -17,6 +17,8 @@ from smart_traffic.agents.q_learning import QLearningAgent
 from smart_traffic.simulation.env import TrafficEnv
 from smart_traffic.simulation.scenarios import Scenario, load_scenarios
 
+from build_qcore import demo_run  # scripts/ liegt beim Aufruf als `python scripts/verify_qcore.py` im Suchpfad
+
 ROOT = Path(__file__).resolve().parent.parent
 SECONDS = 3600
 
@@ -26,7 +28,7 @@ def trace(scenario, seed, kind):
     obs, _ = env.reset(seed)
     shadow = random.Random(seed)
     if kind == "agent":
-        ctrl = LearnedController(QLearningAgent.load(ROOT / "models/run5/q_ep0500.json"), min_green=5)
+        ctrl = LearnedController(QLearningAgent.load(ROOT / f"models/run{demo_run()}/q_ep0500.json"), min_green=5)
     elif kind == "faust":
         ctrl = GapOutAgent()
     elif kind == "tages":

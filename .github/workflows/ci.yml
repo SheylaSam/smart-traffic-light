@@ -16,3 +16,10 @@ jobs:
       - run: python -m pip install -e ".[analysis]"
       - run: python -m unittest discover -s tests -v
       - run: smart-traffic simulate --steps 300 --seed 42
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Q·CORE ist aktuell gebaut
+        run: python scripts/build_qcore.py && git diff --exit-code docs/widget/q-core.html
+      - name: Q·CORE rechnet wie Python
+        run: PYTHONPATH=src python scripts/verify_qcore.py
