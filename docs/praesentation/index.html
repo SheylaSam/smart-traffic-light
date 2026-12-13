@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die lernende Ampel – Team Smart Traffic Light</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<style>
+:root {
+  --primary: #4073D6; --primary-soft: #edf2fc; --text: #333; --muted: #666;
+  --bg: #f8f9fa; --card: #fff; --border: #e8e8e8;
+  --red: #d64040; --green: #2e9e5b; --amber: #e0a020;
+  font-family: Lato, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #1d2330; overflow: hidden; color: var(--text); }
+
+/* Feste 16:9-Bühne, auf das Fenster skaliert */
+#stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: 0 0; background: var(--bg); overflow: hidden; }
+.slide { position: absolute; inset: 0; padding: 70px 96px 80px; display: none; flex-direction: column; }
+.slide.active { display: flex; animation: fade .35s ease; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.slide.bleed { padding: 0; }
+.slide.bleed iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+
+.kicker { font-size: 22px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); margin: 0 0 14px; }
+h1 { font-size: 64px; font-weight: 900; line-height: 1.08; margin: 0 0 28px; }
+h2 { font-size: 50px; font-weight: 900; line-height: 1.12; margin: 0 0 30px; }
+p, li { font-size: 30px; line-height: 1.45; }
+p { margin: 0 0 18px; }
+ul { margin: 0; padding-left: 1.1em; }
+li { margin-bottom: 14px; }
+.muted { color: var(--muted); }
+.small { font-size: 22px; }
+b, strong { font-weight: 900; }
+.grow { flex: 1; min-height: 0; }
+.row { display: flex; gap: 48px; align-items: stretch; }
+.col { flex: 1; min-width: 0; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 30px 34px; }
+.source { position: absolute; left: 96px; bottom: 34px; font-size: 18px; color: #999; }
+
+/* Titel */
+.title { justify-content: center; background: linear-gradient(135deg, #fff 0%, var(--primary-soft) 100%); }
+.title h1 { font-size: 96px; margin-bottom: 20px; }
+.title .sub { font-size: 38px; color: var(--muted); margin-bottom: 60px; }
+.title .who { font-size: 26px; line-height: 1.6; text-shadow: 0 0 12px #fff, 0 0 12px #fff; }
+.title > *:not(iframe):not(.veil) { position: relative; z-index: 2; }
+.title iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+.title .veil { position: absolute; inset: 0; z-index: 1; background: linear-gradient(100deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.9) 34%, rgba(255,255,255,.35) 58%, rgba(255,255,255,0) 78%); }
+
+/* Grosse Zahl */
+.big { font-size: 120px; font-weight: 900; line-height: 1; color: var(--primary); }
+.big.red { color: var(--red); }
+.big + p { margin-top: 12px; }
+
+/* MDP-Kreislauf */
+.loop { display: grid; grid-template-columns: 1fr 200px 1fr; grid-template-rows: auto 140px auto; align-items: center; justify-items: center; margin-top: 10px; }
+.node { background: var(--card); border: 3px solid var(--primary); border-radius: 18px; padding: 26px 30px; width: 100%; }
+.node h3 { margin: 0 0 8px; font-size: 32px; color: var(--primary); }
+.node p { font-size: 24px; margin: 0; line-height: 1.4; }
+.arrow { font-size: 26px; color: var(--muted); text-align: center; line-height: 1.3; }
+.arrow b { display: block; font-size: 54px; color: var(--primary); line-height: 1; }
+
+/* Tabellen */
+table { border-collapse: collapse; width: 100%; font-size: 25px; }
+th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 20px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.hl td { background: var(--primary-soft); font-weight: 700; }
+td .w { color: var(--primary); font-weight: 700; white-space: nowrap; }
+
+/* Baukasten */
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; flex: 1; min-height: 0; align-content: center; }
+.tile { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px 24px 24px; display: flex; flex-direction: column; justify-content: flex-start; box-shadow: 0 6px 18px rgba(30, 50, 80, .06); }
+.tile .viz { font-size: 68px; font-weight: 900; line-height: 1; color: var(--primary); white-space: nowrap; height: 100px; margin-bottom: 22px; display: flex; align-items: center; gap: .2em; }
+.tile .viz small { font-size: .5em; color: var(--muted); }
+.tile svg.viz { height: 100px; width: auto; align-self: flex-start; padding: 6px 0; box-sizing: border-box; }
+.tile .checks { color: var(--green); letter-spacing: .08em; }
+.tile.warn .viz { color: var(--red); }
+.tile h3 { margin: 0 0 6px; font-size: 27px; font-weight: 900; }
+.tile p { margin: 0; font-size: 20px; line-height: 1.35; color: var(--muted); }
+
+.tiles.three { grid-template-columns: repeat(3, 1fr); flex: none; }
+/* Offene Spalten statt Kacheln: nur eine farbige Linie oben */
+.tiles.open { gap: 56px; }
+.tiles.open .tile { background: none; border: 0; border-top: 6px solid var(--primary); border-radius: 0; box-shadow: none; padding: 20px 0 0; }
+.tiles.open .tile.warn { border-top-color: var(--red); } .tiles.open .tile.good { border-top-color: var(--green); } .tiles.open .tile.calm { border-top-color: #9aa3b2; }
+.tiles.open .tile h3 { font-size: 32px; } .tiles.open .tile p { font-size: 24px; }
+.tiles.open .tile .viz { font-size: 104px; height: 150px; margin-bottom: 26px; }
+.tiles.open.tight .tile .viz { font-size: 80px; }
+.tiles.open.compact .tile .viz { font-size: 92px; height: 116px; margin-bottom: 14px; }
+.tiles.open.compact + .steps-title { margin-top: 34px; }
+.tiles.open .tile .role { font-size: 19px; margin-top: 6px; }
+.tile .role { margin-bottom: 4px; font-size: 17px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); }
+.tile.warn .role { color: var(--red); } .tile.good .role, .tile.good .viz { color: var(--green); }
+.tile.calm .viz { color: var(--text); }
+.split { display: grid; grid-template-columns: 1.55fr 1fr; gap: 22px; flex: 1; min-height: 0; margin-bottom: 44px; }
+.split .stack { display: grid; grid-template-rows: 1fr 1fr; gap: 22px; }
+.split .stack .viz { font-size: 64px; height: 70px; margin-bottom: 14px; }
+.split .stack .tile { padding-top: 22px; }
+.tile.chart { justify-content: flex-start; }
+.tile.chart .bars { margin: 14px 0 auto; }
+.banner { margin: 72px 0 0; font-size: 50px; font-weight: 900; color: var(--primary); }
+
+.steps-title { margin: 60px 0 18px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
+.steps::before { content: ""; position: absolute; left: 26px; right: 12%; top: 25px; height: 4px; border-radius: 4px; background: var(--primary-soft); }
+.step { position: relative; display: grid; gap: 4px; padding-right: 24px; }
+.step i { font-style: normal; width: 52px; height: 52px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 900; font-size: 26px; display: grid; place-items: center; margin-bottom: 10px; box-shadow: 0 0 0 8px var(--bg); }
+.step b { font-size: 25px; font-weight: 900; }
+.step span { font-size: 21px; color: var(--muted); }
+
+/* Balken */
+.bars { display: grid; gap: 22px; }
+.bar { display: grid; grid-template-columns: 300px 1fr 120px; align-items: center; gap: 20px; font-size: 28px; }
+.bar .track { height: 46px; background: #eef0f3; border-radius: 8px; overflow: hidden; }
+.bar .fill { width: var(--w); height: 100%; background: #a8b4c8; border-radius: 8px; }
+.bar.agent .fill { background: var(--primary); }
+.bar .val { text-align: right; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+.pill { display: inline-block; background: var(--primary-soft); color: var(--primary); border-radius: 99px; padding: 4px 18px; font-size: 22px; font-weight: 700; }
+.figure { max-width: 100%; max-height: 520px; display: block; margin: 0 auto; }
+.quote { font-size: 44px; font-weight: 900; color: var(--primary); line-height: 1.2; margin-top: 10px; }
+
+/* Auftritt: Elemente steigen nacheinander ein, Balken wachsen, Zahlen zählen hoch */
+.slide.active .a { animation: rise .7s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 110ms + 120ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+.slide.active .bar .fill { animation: grow 1.3s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 110ms + 400ms); }
+@keyframes grow { from { width: 0; } to { width: var(--w); } }
+.slide.active .big.a { animation-name: pop; animation-duration: .9s; }
+@keyframes pop { 0% { opacity: 0; transform: scale(.3); } 60% { opacity: 1; transform: scale(1.12); } 100% { transform: none; } }
+.slide.active .arrow b { animation: nudge 1.6s ease-in-out infinite; animation-delay: 1.4s; }
+@keyframes nudge { 0%, 100% { transform: none; opacity: 1; } 50% { transform: scale(1.25); opacity: .55; } }
+.slide.active .node { animation-name: rise, glow; animation-duration: .7s, 4.8s; animation-iteration-count: 1, infinite; animation-delay: calc(var(--i) * 110ms + 120ms), calc(var(--n, 0) * 1.6s + 1.6s); }
+@keyframes glow { 0%, 22%, 100% { box-shadow: 0 0 0 rgba(64, 115, 214, 0); } 8% { box-shadow: 0 0 0 10px rgba(64, 115, 214, .22); } }
+.slide.active .quote.a { animation-duration: 1.1s; }
+
+/* Bedienung */
+#nav { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center; z-index: 10; transition: opacity .4s; font-family: Lato, sans-serif; }
+#nav button { width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(20, 24, 33, .72); color: #fff; font-size: 20px; cursor: pointer; }
+#nav span { color: #fff; background: rgba(20, 24, 33, .72); border-radius: 99px; padding: 8px 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
+body.idle #nav { opacity: 0; }
+/* Auf Live-Folien liegen unten die Bedienelemente des Widgets: Blättern an den rechten Rand */
+body.on-bleed #nav { top: 50%; bottom: auto; right: 6px; transform: translateY(-50%); flex-direction: column; }
+body.on-bleed #nav span { display: none; }
+body.idle { cursor: none; }
+#progress { position: fixed; left: 0; bottom: 0; height: 4px; background: var(--primary); z-index: 10; transition: width .3s, opacity .4s; }
+body.idle #progress { opacity: 0; }
+#notes { position: fixed; left: 16px; right: 16px; bottom: 70px; max-height: 40vh; overflow: auto; background: rgba(20, 24, 33, .93); color: #f2f4f8; font: 18px/1.5 Lato, sans-serif; padding: 18px 22px; border-radius: 12px; z-index: 11; display: none; }
+body.show-notes #notes { display: block; }
+#notes b { color: #9cc0ff; }
+.notes { display: none; }
+#help { position: fixed; left: 16px; top: 16px; background: rgba(20, 24, 33, .9); color: #fff; font: 16px/1.6 Lato, sans-serif; padding: 14px 18px; border-radius: 10px; z-index: 12; display: none; }
+body.show-help #help { display: block; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- 1 Titel -->
+<section class="slide title" data-title="Titel" data-hero="duell3d.html?k=2&hero=1">
+  <div class="veil"></div>
+  <p class="kicker">Semesterprojekt Reinforcement Learning · FHNW</p>
+  <h1>Die Ampel,<br>die mitlernt</h1>
+  <p class="sub">Eine Kreuzung lernt mit Q-Learning,<br>Wartezeiten zu halbieren.</p>
+  <p class="who"><b>Team Smart Traffic Light</b> · Sheyla Sampietro, Andrea Petretta<br><span class="muted">Modul Reinforcement Learning, Prof. Dr. Manuel Renold · Dezember 2026</span></p>
+  <div class="notes">Hallo, wir sind Sheyla und Andrea, Team Smart Traffic Light. Wir zeigen euch eine Ampel, die mit Reinforcement Learning selbst lernt, wann sie umschalten soll. Alles, was ihr gleich seht, läuft live im Browser, und jede Zahl kommt aus unserer Python-Simulation.</div>
+</section>
+
+<!-- 2 Problem und Use Case als Film -->
+<section class="slide bleed" data-title="Problem und Use Case" data-src="duell3d.html?k=2&story=1">
+  <div class="notes"><b>Der Film läuft rund 50 Sekunden von selbst; dazu sprechen.</b> Montagmorgen, Rushhour. Jeder kennt das: Man steht an einer roten Ampel, und auf der Querstrasse fährt niemand. Der Grund: Viele Ampeln laufen nach festem Zeitplan, egal ob jemand kommt. Das nennen wir «Grün für niemanden». Allein in dieser Viertelstunde kommen an einer einzigen Kreuzung gut zweieinhalb Stunden Wartezeit zusammen. Unser Use Case: Ein Tiefbauamt will die Wartezeit senken, ohne zu bauen. Nur die Steuerung wird ausgetauscht, Sicherheit und Fairness bleiben feste Regeln. Unsere Frage: Kann eine Ampel das selbst lernen?</div>
+</section>
+
+<!-- 3 Methode -->
+<section class="slide" data-title="Methode">
+  <p class="kicker">Methode</p>
+  <h2>Die Kreuzung als Lernproblem</h2>
+  <div class="loop">
+    <div class="node" style="grid-column:1;grid-row:1;--n:0"><h3>Agent: die Ampel</h3><p>Q-Tabelle: Wie gut ist «halten» oder «wechseln» in dieser Situation?</p></div>
+    <div class="arrow" style="grid-column:2;grid-row:1"><b>→</b>Aktion<br>jede Sekunde</div>
+    <div class="node" style="grid-column:3;grid-row:1;--n:1"><h3>Umgebung: die Kreuzung</h3><p>Autos kommen zufällig. Mindestgrün 5 s, Räumung 3 s, nach 90 s Warten muss gewechselt werden.</p></div>
+    <div class="arrow" style="grid-column:1;grid-row:2"><b>↑</b></div>
+    <div class="arrow" style="grid-column:3;grid-row:2"><b>↓</b></div>
+    <div class="node" style="grid-column:1 / span 3;grid-row:3;max-width:1100px;--n:2"><h3>Zustand und Belohnung</h3><p><b>Zustand:</b> Schlange auf Grün, Schlange auf Rot, Dauer der Grünphase, Räumung ja/nein (392 Zustände)<br><b>Belohnung:</b> minus die Zahl der wartenden Autos, jede Sekunde</p></div>
+  </div>
+  <div class="notes">So sieht das als Reinforcement-Learning-Problem aus. Der Agent ist die Ampel. Jede Sekunde wählt sie: Grün halten oder wechseln. Sie sieht, wie lang die Schlangen auf beiden Achsen sind und wie lange schon Grün ist. Die Belohnung ist minus die Zahl der wartenden Autos. Aufsummiert ist das genau die gesamte Wartezeit. Was nicht gelernt wird: Mindestgrün, Räumungszeit und der Wartezeit-Schutz nach 90 Sekunden. Diese Regeln sind fest.</div>
+</section>
+
+<!-- 4 Baukasten -->
+<section class="slide" data-title="Baukasten">
+  <p class="kicker">Reinforcement Learning in acht Bausteinen</p>
+  <h2 style="margin-bottom:26px">Der Baukasten der lernenden Ampel</h2>
+  <div class="tiles">
+    <div class="tile"><div class="viz">−1</div><h3>Belohnung = Strafe</h3><p>ein Minuspunkt pro wartendes Auto, jede Sekunde</p></div>
+    <div class="tile"><div class="viz">392</div><h3>Zustände</h3><p>Schlangen, Grün-Dauer, Räumung</p></div>
+    <div class="tile"><div class="viz">γ 0,98</div><h3>Weitblick</h3><p>ein Schritt ist nur eine Sekunde</p></div>
+    <div class="tile"><svg class="viz" viewBox="0 0 220 84" aria-hidden="true"><path d="M6 8 C 70 10, 110 70, 214 74" fill="none" stroke="#4073D6" stroke-width="7" stroke-linecap="round"/><circle cx="6" cy="8" r="8" fill="#4073D6"/><circle cx="214" cy="74" r="8" fill="#4073D6"/></svg>
+      <h3>Ausprobieren</h3><p>ε-greedy: Zufall von 100&nbsp;% auf 5&nbsp;%</p></div>
+    <div class="tile"><div class="viz">500 <small>× 5</small></div><h3>Q-Learning</h3><p>Trainingsstunden, fünf Läufe</p></div>
+    <div class="tile warn"><div class="viz">59 <small>→</small> 70 s</div><h3>Reward Engineering</h3><p>Fairness-Strafe ging nach hinten los</p></div>
+    <div class="tile"><svg class="viz" viewBox="0 0 220 84" aria-hidden="true"><g fill="none" stroke="#4073D6" stroke-width="5"><rect x="6" y="12" width="62" height="60" rx="6"/><path d="M6 32h62M6 52h62M27 12v60M48 12v60"/></g><text x="110" y="60" text-anchor="middle" font-size="52" font-weight="900" fill="#333">=</text><g stroke="#4073D6" stroke-width="3"><path d="M160 20L190 42M160 42L190 42M160 64L190 42M160 20L190 20M160 42L190 20M160 64L190 64M160 42L190 64M190 20L212 42M190 42L212 42M190 64L212 42"/></g><g fill="#4073D6"><circle cx="160" cy="20" r="7"/><circle cx="160" cy="42" r="7"/><circle cx="160" cy="64" r="7"/><circle cx="190" cy="20" r="7"/><circle cx="190" cy="42" r="7"/><circle cx="190" cy="64" r="7"/><circle cx="212" cy="42" r="7"/></g></svg>
+      <h3>Deep Q-Learning</h3><p>Netz gleich gut wie die Tabelle</p></div>
+    <div class="tile"><div class="viz checks">✓ ✓ ✓</div><h3>Passt RL hier?</h3><p>Entscheide in Folge, Ziel langfristig, Lösung unbekannt</p></div>
+  </div>
+  <div class="notes">Das sind die acht Bausteine unserer Ampel. Die Belohnung ist bei uns eine Strafe: minus eins pro wartendes Auto, jede Sekunde. Das Beste, was die Ampel erreichen kann, ist null. Der Zustand ist gerundet, das ergibt höchstens 392 Situationen in der Q-Tabelle. Gelernt wird mit Q-Learning und ε-greedy: Am Anfang probiert die Ampel fast nur aus, am Schluss nur noch in 5 % der Fälle. Zwei Dinge haben wir zusätzlich ausprobiert: Reward Engineering, als wir Fairness über die Belohnung erzwingen wollten, und ein neuronales Netz als Vergleich.</div>
+</section>
+
+<!-- 5 Kapitel 1 -->
+<section class="slide bleed" data-title="Kapitel 1 · Normaler Verkehr" data-src="duell3d.html?k=1">
+  <div class="notes"><b>Kapitel 1, normaler Verkehr.</b> Links die feste Ampel, rechts die lernende. Beide bekommen exakt dieselben Autos. Achtet auf den gelben Ring und die Anzeige «Grün für niemanden»: Schon bei normalem Verkehr gibt die feste Ampel immer wieder Grün, obwohl niemand kommt. Die lernende Ampel spart hier rund ein Viertel der Wartezeit. Der gezeigte Lauf ist nicht ausgesucht, sondern der Median aus 50 Testläufen.</div>
+</section>
+
+<!-- 6 Kapitel 2 -->
+<section class="slide bleed" data-title="Kapitel 2 · Rushhour" data-src="duell3d.html?k=2">
+  <div class="notes"><b>Kapitel 2, Rushhour.</b> Jetzt ist die Nord-Süd-Achse voll. Die feste Ampel gibt der leeren Querstrasse weiter ihre Grünzeit. Die lernende Ampel merkt, dass dort niemand wartet, und lässt die volle Achse länger fahren. Schaut auf die beiden Wartezeit-Zähler: Sie laufen deutlich auseinander. Über alle Testläufe ist es gut die Hälfte weniger Wartezeit.</div>
+</section>
+
+<!-- 7 Kapitel 3 -->
+<section class="slide bleed" data-title="Kapitel 3 · Die Ampel lernt" data-src="duell3d.html?k=3">
+  <div class="notes"><b>Kapitel 3, die Ampel lernt.</b> Derselbe Rushhour-Verkehr, aber mit der Ampel nach 0, 50 und 500 Trainingsstunden. Untrainiert ist sie schlechter als die feste Ampel. Nach 50 Episoden ist sie schon besser, nach 500 sehr deutlich. Unten schalten wir den Trainingsstand um; der Knopf «Lernkurve» zeigt den Verlauf über fünf Trainingsläufe.</div>
+</section>
+
+<!-- 8 Q·CORE -->
+<section class="slide bleed" data-title="So denkt die Ampel" data-src="duell3d.html?k=2&mind=1">
+  <div class="notes"><b>So denkt die Ampel.</b> Hier schauen wir der gelernten Ampel in den Kopf. Jede Sekunde macht sie drei Dinge. Erstens: Sie sieht, wie viele Autos auf Grün und auf Rot warten und wie lange schon Grün ist. Zweitens: Sie schlägt in ihrer Q-Tabelle nach, wie viel Wartezeit sie erwartet, wenn sie hält, und wie viel, wenn sie wechselt. Drittens: Sie nimmt die kleinere Zahl. Das Schloss zeigt die Sicherheitsregeln, die wir fest vorgeben: mindestens 5 Sekunden Grün und 3 Sekunden Räumung. Diese Zahlen hat ihr niemand gegeben, sie stammen aus 500 Trainingsstunden. Wer das Training selbst ausprobieren will: Andrea hat dafür das Kontrollzentrum Q·CORE gebaut, es liegt im Repo.</div>
+</section>
+
+<!-- 9 Kapitel 4 -->
+<section class="slide bleed" data-title="Kapitel 4 · Fairness & Ergebnis" data-src="duell3d.html?k=4">
+  <div class="notes"><b>Kapitel 4, Fairness und Ergebnis.</b> Unter dem Zähler steht die längste Wartezeit je Richtung, der Knopf «Ergebnistabelle» zeigt alle 50 Testläufe. Die Hauptachse profitiert stark. Die Nebenstrasse wartet im schlechtesten Fall länger als bei der festen Ampel. Der Wartezeit-Schutz nach 90 Sekunden musste in keinem der 50 Testläufe eingreifen.</div>
+</section>
+
+<!-- 10 Ehrlicher Vergleich -->
+<section class="slide" data-title="Ehrlicher Vergleich">
+  <p class="kicker">Ehrlicher Vergleich · Rushhour Nord–Süd · 50 Testläufe</p>
+  <h2>Gegen wen gewinnt die lernende Ampel?</h2>
+  <div class="split">
+    <div class="tile chart">
+      <div class="bars">
+        <div class="bar"><span>Tagesplan</span><div class="track"><div class="fill" style="--w:100%"></div></div><span class="val" data-count="15.6">15,6 s</span></div>
+        <div class="bar"><span>Bester fester Plan</span><div class="track"><div class="fill" style="--w:48.1%"></div></div><span class="val" data-count="7.5">7,5 s</span></div>
+        <div class="bar"><span>Faustregel</span><div class="track"><div class="fill" style="--w:44.9%"></div></div><span class="val" data-count="7.0">7,0 s</span></div>
+        <div class="bar agent"><span><b>Lernende Ampel</b></span><div class="track"><div class="fill" style="--w:44.9%"></div></div><span class="val" data-count="7.0">7,0 s</span></div>
+      </div>
+      <h3>Mittlere Wartezeit je Auto</h3><p>Rushhour Nord–Süd, 50 Testläufe</p>
+    </div>
+    <div class="stack">
+      <div class="tile"><div class="viz">−55 %</div><h3>gegen den Tagesplan</h3><p>Die Ampel findet die Strategie ohne Vorwissen.</p></div>
+      <div class="tile"><div class="viz">±0 s</div><h3>gegen die Faustregel</h3><p>Auch mehr Training oder ein neuronales Netz bringen sie nicht darüber hinaus.</p></div>
+    </div>
+  </div>
+  <p class="source">Quelle: docs/results/summary.md, Demo-Agent Lauf 5; Experiment 2.</p>
+  <div class="notes">Ehrlich gerechnet: Gegen den alten Tagesplan halbiert die Ampel die Wartezeit. Ein fester Plan, der genau auf die Rushhour eingestellt ist, holt den grössten Teil davon auch schon. Und eine einfache Faustregel ist gleich gut. Das Spannende ist: Die Ampel hat diese Regel selbst gefunden, ohne dass wir sie ihr erklärt haben. Mehr Training und ein neuronales Netz haben sie nicht darüber hinausgebracht.</div>
+</section>
+
+<!-- 11 Ethik 1 -->
+<section class="slide" data-title="Grenzen & Ethik 1">
+  <p class="kicker">Grenzen & Ethik · feste Ampel → lernende Ampel</p>
+  <h2 style="margin-bottom:34px">Wer bezahlt die kürzere Wartezeit?</h2>
+  <div class="tiles three open tight">
+    <div class="tile"><div class="viz">17,6 <small>→</small> 6,3 s</div><h3>Die Hauptachse gewinnt</h3><p>Mittlere Wartezeit Nord–Süd</p></div>
+    <div class="tile calm"><div class="viz">8,4 <small>→</small> 9,4 s</div><h3>Die Nebenstrasse zahlt</h3><p>Mittlere Wartezeit Ost–West: eine Sekunde mehr</p></div>
+    <div class="tile warn"><div class="viz">23 <small>→</small> 68 s</div><h3>Einzelne warten dreimal so lang</h3><p>Längste Wartezeit auf der Nebenstrasse</p></div>
+  </div>
+  <p class="banner">Der Durchschnitt verschweigt, wer den Preis zahlt.</p>
+  <p class="source">Demo-Agent Lauf 5, 50 Testläufe. Quelle: docs/results/summary.md</p>
+  <div class="notes">Die lernende Ampel optimiert genau das, was wir ihr als Belohnung gegeben haben: möglichst wenige wartende Autos. Das erreicht sie am einfachsten, indem sie die volle Hauptachse bevorzugt. Wer auf der Nebenstrasse steht, wartet im Schnitt eine Sekunde länger als heute, im schlechtesten Fall 68 statt 23 Sekunden. Die Durchschnittszahl verschweigt das. Deshalb zeigen wir immer auch die längste Wartezeit je Richtung.</div>
+</section>
+
+<!-- 12 Ethik 2 -->
+<section class="slide" data-title="Grenzen & Ethik 2">
+  <p class="kicker">Grenzen & Ethik · Experiment 2</p>
+  <h2 style="margin-bottom:34px">Fairness lässt sich schlecht belohnen, aber gut vorschreiben.</h2>
+  <div class="tiles three open">
+    <div class="tile warn"><span class="role">Versuch</span><div class="viz">59 <small>→</small> 70 s</div><h3>Strafe in der Belohnung</h3><p>Strafe für jedes Auto, das länger als 45 s wartet. Die längste Wartezeit stieg.</p></div>
+    <div class="tile"><span class="role">Was wirkt</span><div class="viz">90 s</div><h3>Eine feste Regel</h3><p>Dann muss die Ampel wechseln. Der trainierte Agent hat sie in den Tests nie gebraucht.</p></div>
+    <div class="tile good"><span class="role">Dass es fair geht</span><div class="viz">31 s</div><h3>Die Faustregel</h3><p>Gleiche mittlere Wartezeit, aber die längste Wartezeit ist nur halb so lang.</p></div>
+  </div>
+  <p class="banner">Die KI optimiert. Die Grenzen setzt der Mensch.</p>
+  <p class="source">Rushhour Nord–Süd, Mittel über 5 Trainingsläufe. Quelle: docs/results_exp2/README.md, Befund 2</p>
+  <div class="notes">Wir wollten die Ampel fairer machen und haben ihr eine Strafe für lange Wartezeiten in die Belohnung geschrieben. Passiert ist das Gegenteil: Die Nebenstrasse wartete danach noch länger. Ein klassischer Fall aus der Vorlesung: Ein Agent optimiert, was man misst, nicht was man meint. Funktioniert hat eine feste Regel, die der Mensch vorgibt: Nach 90 Sekunden wird gewechselt, egal was der Agent will. Für eine echte Stadt heisst das auch: Sicherheitsregeln werden unabhängig geprüft, trainiert wird nur in der Simulation, und neben Autos müssten auch Fussgänger, Velos und Busse in die Belohnung.</div>
+</section>
+
+<!-- 13 Fazit -->
+<section class="slide" data-title="Fazit & Ausblick">
+  <p class="kicker">Fazit & Ausblick</p>
+  <h2 style="margin-bottom:34px">Was wir gelernt haben</h2>
+  <div class="tiles three open compact">
+    <div class="tile"><div class="viz">−55 %</div><h3>Weniger Wartezeit</h3><p>in der Rushhour gegenüber dem Tagesplan, besser in 50 von 50 Testläufen</p></div>
+    <div class="tile"><div class="viz">7,0 <small>=</small> 7,0 s</div><h3>Gleichauf mit der Faustregel</h3><p>Die Ampel findet die Strategie selbst, ohne Vorwissen.</p></div>
+    <div class="tile warn"><div class="viz">23 <small>→</small> 68 s</div><h3>Die Belohnung bestimmt, wer wartet</h3><p>Wer nur Autos zählt, lässt die Nebenstrasse stehen.</p></div>
+  </div>
+  <p class="kicker steps-title">Nächste Schritte</p>
+  <div class="steps">
+    <div class="step"><i>1</i><b>Mehrere Kreuzungen</b><span>die zusammenspielen</span></div>
+    <div class="step"><i>2</i><b>Mehr Verkehrsteilnehmer</b><span>Fussgänger, Velos, Busse</span></div>
+    <div class="step"><i>3</i><b>Fairere Belohnung</b><span>Strafe auf die längste Wartezeit</span></div>
+    <div class="step"><i>4</i><b>Verkehr im Tagesverlauf</b><span>Nachfrage, die sich ändert</span></div>
+  </div>
+  <p class="source">Code, Tests und alle Zahlen: GitHub SheylaSam/smart-traffic-light</p>
+  <div class="notes">Zusammengefasst: In der Rushhour spart die lernende Ampel 55 Prozent Wartezeit gegenüber dem Tagesplan, in jedem der 50 Testläufe. Sie findet selbst eine Strategie auf dem Niveau einer guten Faustregel, 7,0 Sekunden pro Auto bei beiden. Und die wichtigste Lehre für uns: Die Belohnung bestimmt, wer wartet. Auf der Nebenstrasse stieg die längste Wartezeit von 23 auf 68 Sekunden. Als Nächstes würden wir mehrere Kreuzungen koppeln, Fussgänger, Velos und Busse einbeziehen und die Belohnung fairer machen. Danke fürs Zuschauen!</div>
+</section>
+
+</div>
+
+<div id="progress"></div>
+<div id="nav"><button id="prev" title="Zurück">‹</button><span id="count"></span><button id="next" title="Weiter">›</button></div>
+<div id="notes"></div>
+<div id="help"><b>Tasten</b><br>→ / Bild ↓ / Klick rechts unten: weiter<br>← / Bild ↑: zurück<br>N: Sprechtext ein/aus · F: Vollbild · ?: diese Hilfe<br><span style="opacity:.7">Nach einem Klick in eine Live-Ansicht steuern die Tasten das Widget.<br>Weiter geht es dann mit dem Pfeil rechts unten.</span></div>
+
+<script>
+(() => {
+  const stage = document.getElementById("stage");
+  const slides = [...document.querySelectorAll(".slide")];
+  const count = document.getElementById("count");
+  const progress = document.getElementById("progress");
+  const notes = document.getElementById("notes");
+  let current = -1;
+
+  // Reihenfolge des Auftritts je Folie festlegen
+  for (const s of slides) {
+    if (s.dataset.src) continue;
+    const parts = s.querySelectorAll(".kicker, h1, h2, .sub, .who, li, .node, .arrow, tr, .bar, .tile, .steps-title, .step, .banner, .legend, .big, .big + p, .quote, .card > p, .slide > p:not(.source)");
+    [...parts].filter((el) => !el.closest(".notes")).forEach((el, i) => { el.classList.add("a"); el.style.setProperty("--i", i); });
+  }
+  function countUp(slide) {
+    slide.querySelectorAll("[data-count]").forEach((el) => {
+      const target = parseFloat(el.dataset.count), startAt = performance.now() + 500, dur = 1300;
+      const tick = (now) => {
+        const p = Math.min(1, Math.max(0, (now - startAt) / dur)), eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = (target * eased).toFixed(1).replace(".", ",") + " s";
+        if (p < 1 && slide.classList.contains("active")) requestAnimationFrame(tick); else el.textContent = target.toFixed(1).replace(".", ",") + " s";
+      };
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function fit() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+
+  function show(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (i === current) return;
+    if (current >= 0) {
+      const old = slides[current];
+      old.classList.remove("active");
+      old.querySelectorAll("iframe").forEach((frame) => frame.remove());   // beim Verlassen anhalten; beim nächsten Besuch frisch von vorn
+    }
+    current = i;
+    const s = slides[i];
+    if (s.dataset.src && !s.querySelector("iframe")) {
+      const f = document.createElement("iframe");
+      f.src = s.dataset.src;
+      f.title = s.dataset.title;
+      s.appendChild(f);
+    }
+    if (s.dataset.hero) {                 // 3D-Stadt als bewegter Hintergrund
+      const f = document.createElement("iframe");
+      f.src = s.dataset.hero; f.title = "3D-Stadt"; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1;
+      s.prepend(f);
+    }
+    s.classList.add("active");
+    countUp(s);
+    document.body.classList.toggle("on-bleed", !!s.dataset.src);
+    count.textContent = `${i + 1} / ${slides.length}`;
+    progress.style.width = `${(i + 1) / slides.length * 100}%`;
+    const n = s.querySelector(".notes");
+    notes.innerHTML = `<b>${i + 1} · ${s.dataset.title}</b><br>` + (n ? n.innerHTML : "");
+    history.replaceState(null, "", "#" + (i + 1));
+    window.focus();
+  }
+
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (["ArrowRight", "PageDown"].includes(e.key)) { show(current + 1); e.preventDefault(); }
+    else if (["ArrowLeft", "PageUp"].includes(e.key)) { show(current - 1); e.preventDefault(); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "n" || e.key === "N") document.body.classList.toggle("show-notes");
+    else if (e.key === "?") document.body.classList.toggle("show-help");
+    else if (e.key === "f" || e.key === "F") {
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    }
+  });
+  document.getElementById("prev").onclick = () => show(current - 1);
+  document.getElementById("next").onclick = () => show(current + 1);
+
+  // Bedienelemente und Mauszeiger ausblenden, wenn die Maus ruht (saubere Aufnahme)
+  let idle;
+  addEventListener("mousemove", () => {
+    document.body.classList.remove("idle");
+    clearTimeout(idle);
+    idle = setTimeout(() => document.body.classList.add("idle"), 2500);
+  });
+
+  addEventListener("resize", fit);
+  fit();
+  const start = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(start) ? start - 1 : 0);
+})();
+</script>
+</body>
+</html>

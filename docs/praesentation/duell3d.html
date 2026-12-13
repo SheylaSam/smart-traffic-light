@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lernende Ampel – 3D-Duell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap">
+<style>
+:root {
+  --primary: #4073D6; --text: #26303f; --muted: #5d6878; --red: #e0483e; --green: #22a35a; --amber: #f0a31c;
+  --u: min(1vw, 1.7778vh);
+  --glass: rgba(255, 255, 255, .82);
+  font-family: Lato, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; color: var(--text); background: linear-gradient(#bfe3ff 0%, #e9f6ff 55%, #f6fbff 100%); }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.shift { position: absolute; left: 0; right: 0; bottom: 0; height: 15%; pointer-events: none; backdrop-filter: blur(calc(var(--u) * .25)); mask-image: linear-gradient(transparent, #000); -webkit-mask-image: linear-gradient(transparent, #000); }
+.divider { position: absolute; left: 50%; top: 0; bottom: 0; width: calc(var(--u) * .35); transform: translateX(-50%); background: #fff; box-shadow: 0 0 calc(var(--u) * 1.5) rgba(30, 50, 80, .25); }
+
+/* Kopfzeile: feste weisse Leiste, damit der Text nie über der Stadt liegt */
+.head { position: absolute; left: 0; right: 0; top: 0; padding: calc(var(--u) * 1) calc(var(--u) * 2.2) calc(var(--u) * 1.1); display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: calc(var(--u) * 1.8); background: rgba(255, 255, 255, .94); box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1.6) rgba(30, 50, 80, .16); }
+.head h1 { margin: 0; font-size: calc(var(--u) * 2.3); font-weight: 900; white-space: nowrap; }
+.head h1 span { color: var(--primary); }
+.head p { margin: 0; font-size: calc(var(--u) * 1.5); color: var(--text); }
+
+.side { position: absolute; top: calc(var(--u) * 6.4); width: 50%; padding: 0 calc(var(--u) * 2.2); pointer-events: none; }
+.side.l { left: 0; } .side.r { left: 50%; }
+.chip { display: inline-flex; align-items: center; gap: calc(var(--u) * .7); background: #fff; border-radius: 99px; padding: calc(var(--u) * .5) calc(var(--u) * 1.4); font-size: calc(var(--u) * 1.6); font-weight: 900; box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1.2) rgba(30, 50, 80, .2); }
+.chip i { width: calc(var(--u) * 1.1); height: calc(var(--u) * 1.1); border-radius: 50%; background: #8a93a3; }
+.side.r .chip i { background: var(--primary); }
+.side.r .chip { color: var(--primary); }
+.badge { position: absolute; right: calc(var(--u) * 2.2); top: 0; transform: scale(.9); transform-origin: right center; background: var(--amber); color: #3b2500; font-weight: 900; font-size: calc(var(--u) * 1.5); padding: calc(var(--u) * .55) calc(var(--u) * 1.3); border-radius: 99px; opacity: 0; transition: opacity .2s, transform .2s; white-space: nowrap; box-shadow: 0 0 calc(var(--u) * 2) rgba(240, 163, 28, .7); }
+.badge.on { opacity: 1; transform: none; }
+
+/* Vergleich: eine Leiste, zwei Zahlen, zwei Balken */
+.board { position: absolute; left: 50%; bottom: calc(var(--u) * 6.9); transform: translateX(-50%); width: calc(var(--u) * 74); background: rgba(255, 255, 255, .95); border-radius: calc(var(--u) * 1.6); padding: calc(var(--u) * .9) calc(var(--u) * 2) calc(var(--u) * 1.1); display: grid; grid-template-columns: 1fr auto 1fr; column-gap: calc(var(--u) * 2); align-items: center; box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 2) rgba(30, 50, 80, .25); }
+.team { display: flex; align-items: baseline; gap: calc(var(--u) * 1); font-variant-numeric: tabular-nums; }
+.team.l { justify-content: flex-end; text-align: right; } .team.r { flex-direction: row-reverse; justify-content: flex-end; }
+.team .lab { font-size: calc(var(--u) * 1.15); color: var(--muted); line-height: 1.25; }
+.team .lab b { color: var(--text); }
+.team .num { font-size: calc(var(--u) * 3.6); font-weight: 900; line-height: 1; white-space: nowrap; }
+.team .num small { font-size: .38em; font-weight: 700; color: var(--muted); }
+.team.r .num { color: var(--primary); }
+.diff { background: var(--primary); color: #fff; border-radius: calc(var(--u) * 1.1); padding: calc(var(--u) * .5) calc(var(--u) * 1.3); text-align: center; min-width: calc(var(--u) * 11.5); transition: background .3s; }
+.diff b { display: block; font-size: calc(var(--u) * 2.6); font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.diff span { font-size: calc(var(--u) * .95); opacity: .92; }
+.diff.worse { background: var(--red); }
+.race { grid-column: 1 / -1; margin-top: calc(var(--u) * .8); display: grid; gap: calc(var(--u) * .35); }
+.race div { height: calc(var(--u) * .75); background: #e9edf3; border-radius: 99px; overflow: hidden; }
+.race i { display: block; height: 100%; width: 0; border-radius: 99px; background: #8a93a3; }
+.race div + div i { background: var(--primary); }
+
+.bar { position: absolute; left: calc(var(--u) * 2); right: calc(var(--u) * 2); bottom: calc(var(--u) * 1.4); display: flex; align-items: center; gap: calc(var(--u) * .8); background: var(--glass); backdrop-filter: blur(10px); border-radius: 99px; padding: calc(var(--u) * .6) calc(var(--u) * 1.4); box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1.4) rgba(30, 50, 80, .2); }
+button { font: inherit; border: 0; cursor: pointer; border-radius: 99px; background: transparent; color: var(--text); font-weight: 700; font-size: calc(var(--u) * 1.3); padding: calc(var(--u) * .45) calc(var(--u) * 1); }
+button:hover { background: rgba(64, 115, 214, .12); }
+button.on { background: var(--primary); color: #fff; }
+#play { background: var(--primary); color: #fff; width: calc(var(--u) * 3.6); height: calc(var(--u) * 3.6); padding: 0; font-size: calc(var(--u) * 1.5); }
+#seek { flex: 1; accent-color: var(--primary); }
+#clock { font-variant-numeric: tabular-nums; font-size: calc(var(--u) * 1.3); color: var(--muted); white-space: nowrap; }
+.sep { width: 1px; height: calc(var(--u) * 2); background: #cfd6e0; }
+
+.panel { position: absolute; right: calc(var(--u) * 2); top: calc(var(--u) * 10.5); width: calc(var(--u) * 46); background: rgba(255, 255, 255, .93); backdrop-filter: blur(12px); border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * 1.4) calc(var(--u) * 1.6); box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 3) rgba(30, 50, 80, .3); transform: translateX(115%); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.panel.open { transform: none; }
+.panel h2 { margin: 0 0 calc(var(--u) * .8); font-size: calc(var(--u) * 1.6); }
+.panel table { border-collapse: collapse; width: 100%; font-size: calc(var(--u) * 1.2); font-variant-numeric: tabular-nums; }
+.panel th { font-size: calc(var(--u) * .95); text-transform: uppercase; letter-spacing: .05em; color: var(--muted); text-align: right; padding: calc(var(--u) * .3) calc(var(--u) * .5); font-weight: 700; vertical-align: bottom; }
+.panel td { padding: calc(var(--u) * .5); text-align: right; border-top: 1px solid #e4e8ee; }
+.panel th:first-child, .panel td:first-child { text-align: left; }
+.panel tr.me td { background: #edf2fc; font-weight: 900; color: var(--primary); }
+.panel p { margin: calc(var(--u) * .8) 0 0; font-size: calc(var(--u) * 1.05); color: var(--muted); }
+.panel svg { width: 100%; height: auto; display: block; }
+
+.end { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(240, 247, 255, .55); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity .6s; }
+.end.on { opacity: 1; }
+.end div { background: #fff; border-radius: calc(var(--u) * 2); padding: calc(var(--u) * 2.4) calc(var(--u) * 3.4); text-align: center; box-shadow: 0 calc(var(--u)) calc(var(--u) * 5) rgba(30, 50, 80, .3); transform: scale(.9); transition: transform .6s cubic-bezier(.2, 1.4, .4, 1); }
+.end.on div { transform: none; }
+.end b { display: block; font-size: calc(var(--u) * 8); font-weight: 900; color: var(--primary); line-height: 1; font-variant-numeric: tabular-nums; }
+.end b.worse { color: var(--red); }
+.end h2 { margin: calc(var(--u) * .6) 0 calc(var(--u) * 1.2); font-size: calc(var(--u) * 2); }
+.end p { margin: calc(var(--u) * .3) 0; font-size: calc(var(--u) * 1.4); color: var(--muted); }
+.end p b { display: inline; font-size: inherit; color: var(--text); }
+/* So denkt die Ampel */
+.mind-panel { display: none; }
+body.mind .mind-panel { display: flex; flex-direction: column; gap: calc(var(--u) * .9); position: absolute; right: calc(var(--u) * 5.4); top: calc(var(--u) * 7.2); width: calc(var(--u) * 36); }
+body.mind .side, body.mind .board, body.mind .divider, body.mind .end, body.mind .panel, body.mind .shift, body.mind #extra { display: none; }
+.mind-panel section { background: rgba(255, 255, 255, .96); border-radius: calc(var(--u) * 1.5); padding: calc(var(--u) * 1) calc(var(--u) * 1.5) calc(var(--u) * 1.1); box-shadow: 0 calc(var(--u) * .4) calc(var(--u) * 2) rgba(30, 50, 80, .22); }
+.mind-panel h3 { margin: 0 0 calc(var(--u) * .7); font-size: calc(var(--u) * 1.7); font-weight: 900; display: flex; align-items: center; gap: calc(var(--u) * .8); }
+.mind-panel h3 i { font-style: normal; width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.5); border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: calc(var(--u) * 1.4); }
+.m-see { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * .8); }
+.m-see > div { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(var(--u) * .6); }
+.dot { width: calc(var(--u) * 1.5); height: calc(var(--u) * 1.5); border-radius: 50%; box-sizing: border-box; }
+.dot.g { background: var(--green); } .dot.r { background: var(--red); }
+.dot.t { border: calc(var(--u) * .28) solid var(--muted); border-top-color: transparent; }
+.m-see b { font-size: calc(var(--u) * 3); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.m-see small { grid-column: 1 / -1; font-size: calc(var(--u) * 1.1); line-height: 1.25; color: var(--text); margin-top: calc(var(--u) * .3); }
+.m-see em { font-style: normal; color: var(--muted); }
+.m-opts { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * .9); }
+.m-opt { min-width: 0; border: calc(var(--u) * .25) solid #e3e8ef; border-radius: calc(var(--u) * 1.1); padding: calc(var(--u) * .8) calc(var(--u) * 1.1); color: var(--muted); transition: border-color .15s, background .15s; }
+.m-opt small { display: block; font-size: calc(var(--u) * 1.25); font-weight: 700; }
+.m-opt b { font-size: calc(var(--u) * 3.6); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.m-opt em { display: block; font-style: normal; font-size: calc(var(--u) * 1.05); }
+.m-opt.win { border-color: var(--primary); background: #eef3fd; color: var(--text); }
+.m-opt.win b { color: var(--primary); }
+.m-note { margin: calc(var(--u) * .7) 0 0; font-size: calc(var(--u) * 1.15); color: var(--muted); }
+.m-decision { border-radius: calc(var(--u) * 1.1); padding: calc(var(--u) * .8) calc(var(--u) * 1.4); font-size: calc(var(--u) * 2.4); font-weight: 900; color: #fff; background: var(--primary); }
+.m-decision small { display: block; font-size: calc(var(--u) * 1.15); font-weight: 400; opacity: .95; margin-top: calc(var(--u) * .2); }
+.m-decision.switch { background: var(--amber); color: #3b2500; }
+.m-decision.lock { background: #e9edf3; color: var(--muted); }
+
+/* Problem-Film */
+.film { display: none; }
+body.story .film { display: block; }
+.st-tag { position: absolute; left: calc(var(--u) * 2.6); top: calc(var(--u) * 2.2); background: var(--primary); color: #fff; font-weight: 900; font-size: calc(var(--u) * 1.5); letter-spacing: .1em; text-transform: uppercase; padding: calc(var(--u) * .55) calc(var(--u) * 1.4); border-radius: 99px; box-shadow: 0 calc(var(--u) * .3) calc(var(--u) * 1.4) rgba(30, 50, 80, .3); }
+.st-flag { position: absolute; left: 50%; top: 20%; transform: translateX(-50%) scale(.85); background: var(--amber); color: #3b2500; font-weight: 900; font-size: calc(var(--u) * 3.4); padding: calc(var(--u) * .7) calc(var(--u) * 2.4); border-radius: 99px; opacity: 0; transition: opacity .25s, transform .25s; white-space: nowrap; box-shadow: 0 0 calc(var(--u) * 4) rgba(240, 163, 28, .8); }
+.st-flag.on { opacity: 1; transform: translateX(-50%); }
+.st-card { position: absolute; left: calc(var(--u) * 2.6); bottom: calc(var(--u) * 6.2); max-width: calc(var(--u) * 62); background: rgba(255, 255, 255, .96); border-radius: calc(var(--u) * 1.8); padding: calc(var(--u) * 1.8) calc(var(--u) * 2.6) calc(var(--u) * 2); box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 3) rgba(30, 50, 80, .3); opacity: 0; }
+.st-card.on { animation: st-in .7s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes st-in { from { opacity: 0; transform: translateY(calc(var(--u) * 2.5)); } to { opacity: 1; transform: none; } }
+.st-k { margin: 0 0 calc(var(--u) * .5); font-size: calc(var(--u) * 1.5); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+.st-k:empty { display: none; }
+.st-card h2 { margin: 0; font-size: calc(var(--u) * 4.4); line-height: 1.08; font-weight: 900; font-variant-numeric: tabular-nums; }
+.st-card h2 b { color: var(--primary); }
+.st-b { font-size: calc(var(--u) * 2.1); line-height: 1.4; }
+.st-b p { margin: calc(var(--u) * .8) 0 0; }
+.st-b ul { margin: calc(var(--u) * 1) 0 0; padding: 0; list-style: none; }
+.st-b li { padding-left: calc(var(--u) * 2.6); position: relative; margin-top: calc(var(--u) * .5); opacity: 0; }
+.st-b li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 900; }
+.st-card.on li { animation: st-in .6s cubic-bezier(.2, .8, .2, 1) both; }
+.st-card.on li:nth-child(1) { animation-delay: 1.2s; } .st-card.on li:nth-child(2) { animation-delay: 3.4s; } .st-card.on li:nth-child(3) { animation-delay: 5.8s; }
+.st-card.big { left: 50%; bottom: 50%; translate: -50% 50%; max-width: none; width: max-content; text-align: center; padding: calc(var(--u) * 3) calc(var(--u) * 4.5); }
+.st-card.big h2 { font-size: calc(var(--u) * 5.6); white-space: nowrap; color: var(--primary); }
+.st-ctrl { position: absolute; left: calc(var(--u) * 2.6); bottom: calc(var(--u) * 1.8); display: flex; align-items: center; gap: calc(var(--u) * .7); }
+.st-ctrl button { width: calc(var(--u) * 3.2); height: calc(var(--u) * 3.2); border-radius: 50%; border: 0; background: rgba(255, 255, 255, .92); color: var(--text); font-size: calc(var(--u) * 1.3); cursor: pointer; box-shadow: 0 calc(var(--u) * .2) calc(var(--u) * 1) rgba(30, 50, 80, .25); }
+.st-dots { display: flex; gap: calc(var(--u) * .6); margin-left: calc(var(--u) * .8); }
+.st-dots i { width: calc(var(--u) * 2.4); height: calc(var(--u) * .55); border-radius: 99px; background: rgba(255, 255, 255, .6); transition: background .4s; }
+.st-dots i.on { background: var(--primary); }
+
+body.hero .head, body.hero .side, body.hero .board, body.hero .shift, body.hero .bar, body.hero .divider, body.hero .end, body.hero .panel { display: none; }
+#fail { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; font-size: 20px; padding: 40px; background: #fff; }
+</style>
+<script>
+  // Kapitel aus der Adresse (?k=2). Die Daten liegen als Skript vor, damit die Seite ohne Server läuft.
+  window.K = Math.min(4, Math.max(1, parseInt(new URLSearchParams(location.search).get("k"), 10) || 2));
+  document.write('<script src="data/kapitel-' + window.K + '.js"><\/script>');
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/RoundedBoxGeometry.js"></script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="shift"></div>
+<div class="divider"></div>
+
+<div class="head"><h1 id="title"></h1><p id="caption"></p></div>
+
+<div class="side l"><span class="chip"><i></i><span id="name-0"></span></span><span class="badge" id="badge-0">Grün für niemanden</span></div>
+<div class="side r"><span class="chip"><i></i><span id="name-1"></span></span><span class="badge" id="badge-1">Grün für niemanden</span></div>
+
+<div class="board" title="Wartezeit aller Autos zusammen, seit Beginn">
+  <div class="team l"><span class="lab" id="sub-0"></span><span class="num"><span id="wait-0">0</span> <small>min</small></span></div>
+  <div class="diff" id="diff"><b id="diff-num">…</b><span>Wartezeit</span></div>
+  <div class="team r"><span class="lab" id="sub-1"></span><span class="num"><span id="wait-1">0</span> <small>min</small></span></div>
+  <div class="race"><div><i id="race-0"></i></div><div><i id="race-1"></i></div></div>
+</div>
+
+<aside class="mind-panel">
+  <section><h3><i>1</i> Das sieht sie</h3>
+    <div class="m-see">
+      <div><span class="dot g"></span><b id="m-green">0</b><small><span id="m-green-n">Autos</span><br><em id="m-green-l"></em></small></div>
+      <div><span class="dot r"></span><b id="m-red">0</b><small><span id="m-red-n">Autos</span><br><em id="m-red-l"></em></small></div>
+      <div><span class="dot t"></span><b id="m-time">0 s</b><small><em id="m-time-l"></em></small></div>
+    </div>
+  </section>
+  <section><h3><i>2</i> Das erwartet sie</h3>
+    <div class="m-opts">
+      <div class="m-opt" id="m-opt-0"><small>wenn ich halte</small><b id="m-hold">0</b><em>Wartesekunden</em></div>
+      <div class="m-opt" id="m-opt-1"><small>wenn ich wechsle</small><b id="m-switch">0</b><em>Wartesekunden</em></div>
+    </div>
+    <p class="m-note"><b id="m-gap"></b> · weniger ist besser · aus der Q-Tabelle</p>
+  </section>
+  <section><h3><i>3</i> Das tut sie</h3>
+    <div class="m-decision" id="m-decision"></div>
+  </section>
+</aside>
+
+<div class="film">
+  <div class="st-tag" id="st-tag"></div>
+  <div class="st-flag" id="st-flag">Grün für niemanden</div>
+  <div class="st-card" id="st-card"><p class="st-k" id="st-k"></p><h2 id="st-h"></h2><div class="st-b" id="st-b"></div></div>
+  <div class="st-ctrl"><button id="st-play" title="Pause / weiter">❚❚</button><button id="st-again" title="Von vorn">↺</button><span class="st-dots" id="st-dots"></span></div>
+</div>
+
+<aside class="panel" id="panel"></aside>
+<div class="end" id="end"><div><b id="end-num"></b><h2 id="end-title"></h2><p id="end-1"></p><p id="end-2"></p></div></div>
+
+<div class="bar">
+  <button id="play" title="Abspielen / Pause (Leertaste)">▶</button>
+  <button id="restart" title="Neustart">↺</button>
+  <span class="sep"></span>
+  <span id="speeds"></span>
+  <span class="sep"></span>
+  <input id="seek" type="range" min="0" step="1" value="0" aria-label="Zeit">
+  <span id="clock"></span>
+  <span id="extra"></span>
+</div>
+<div id="fail">Die 3D-Ansicht konnte nicht geladen werden: Die Dateien in <code>vendor/</code> oder <code>data/</code> fehlen.</div>
+
+<script>
+(function () {
+"use strict";
+if (!window.THREE || !window.CHAPTER) { document.getElementById("fail").style.display = "flex"; return; }
+const RoundedBoxGeometry = window.RoundedBoxGeometry;
+const C = window.CHAPTER;
+const $ = (id) => document.getElementById(id);
+const fmt = (x, d = 0) => x.toLocaleString("de-CH", { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (x) => (x >= 0 ? "−" : "+") + fmt(Math.abs(x) * 100, 0) + " %";
+const clock = (s) => String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+
+// ---------- Daten aufbereiten: aus Schlangen und Abfahrten wird je Auto eine Ankunft und eine Abfahrt ----------
+function prepare(replay) {
+  const n = replay.signal.length;
+  const lanes = [];
+  for (let l = 0; l < 4; l++) {
+    const arr = [], dep = [], cum = new Int32Array(n + 1);
+    let prev = 0;
+    for (let k = 0; k < n; k++) {
+      const left = (replay.departures[k] >> l) & 1;
+      const arrivals = replay.queues[l][k] - prev + left;     // neu angekommen in Sekunde k
+      prev = replay.queues[l][k];
+      for (let a = 0; a < arrivals; a++) arr.push(k);
+      if (left) dep.push(k);
+      cum[k + 1] = cum[k] + left;
+    }
+    while (dep.length < arr.length) dep.push(Infinity);       // steht am Ende des Ausschnitts noch
+    lanes.push({ arr, dep, cum });
+  }
+  const idle = new Uint8Array(n), idleSum = new Int32Array(n + 1);
+  for (let k = 0; k < n; k++) {
+    const code = replay.signal[k];
+    if (code <= 1) {                                          // gleiche Regel wie im Kapitel-Widget
+      const green = code === 0 ? [0, 1] : [2, 3], red = code === 0 ? [2, 3] : [0, 1];
+      const used = green.some((i) => replay.queues[i][k] > 0 || ((replay.departures[k] >> i) & 1));
+      idle[k] = !used && red.some((i) => replay.queues[i][k] > 0) ? 1 : 0;
+    }
+    idleSum[k + 1] = idleSum[k] + idle[k];
+  }
+  return { replay, n, lanes, idle, idleSum };
+}
+const QUERY = new URLSearchParams(location.search);
+const HERO = QUERY.get("hero") === "1", HERO_SIDE = QUERY.get("side") === "0" ? 0 : 1;   // Titelbild: eine Stadt, ohne Bedienung
+const STORY = QUERY.get("story") === "1";                     // Problem-Film: eine Stadt mit fester Ampel, Texte laufen ab
+const MIND = QUERY.get("mind") === "1";                       // «So denkt die Ampel»: nur die lernende Ampel, daneben ihre Entscheidung
+const SOLO = HERO || STORY || MIND;
+if (HERO || STORY) document.body.classList.add("hero");
+if (MIND) document.body.classList.add("mind");
+if (STORY) document.body.classList.add("story");
+const N = C.seconds;
+const runs = [prepare(C.duel[0].replay), prepare(C.duel[1].replay)];
+const stages = C.checkpoints ? C.checkpoints.map((c) => ({ episodes: c.episodes, run: prepare(c.replay) })) : null;
+
+// ---------- Stadt ----------
+const GAP = 6, MINGAP = 5.2, LEN = 4.2, V = 11, STOP = 7.2, OFF = 1.9, ROAD = 4.2, FAR = 190;
+const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];              // Nord, Süd, Ost, West: Fahrtrichtung (x, z)
+const LANE = DIRS.map(([dx, dz]) => ({ dx, dz, ox: -dz * OFF, oz: dx * OFF, rot: Math.atan2(dx, dz) }));
+const PALETTE = [0xff6b5e, 0xffb341, 0xffd84d, 0x4ecb8f, 0x35b5e8, 0x5b7cf0, 0xa06be8, 0xf277b6, 0xffffff, 0x2f3a4d, 0x8fd3c8, 0xf28c5e];
+
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+function windowTexture() {
+  const c = document.createElement("canvas"); c.width = 128; c.height = 128;
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 128, 128);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x * 7 + y * 3) % 5 ? "#9fb7d0" : "#ffe9a8"; g.fillRect(10 + x * 30, 12 + y * 30, 18, 20); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const MAT = {
+  grass: new THREE.MeshLambertMaterial({ color: 0xb9e39a }),
+  road: new THREE.MeshLambertMaterial({ color: 0x5c6573 }),
+  walk: new THREE.MeshLambertMaterial({ color: 0xe6e1d6 }),
+  line: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  trunk: new THREE.MeshLambertMaterial({ color: 0x8a5a3c }),
+  leaf: [0x58b368, 0x73c76f, 0x3f9d5f].map((c) => new THREE.MeshLambertMaterial({ color: c })),
+  pole: new THREE.MeshLambertMaterial({ color: 0x39414f }),
+  roof: new THREE.MeshLambertMaterial({ color: 0xf5f1ea }),
+  glass: new THREE.MeshLambertMaterial({ color: 0x2b3a4f }),
+};
+const WINDOWS = windowTexture();
+const HOUSE = [0xffd9c7, 0xfff0c2, 0xd6ecff, 0xe3dcff, 0xd5f2df, 0xffe0ea, 0xf3e6d3].map((c) => new THREE.MeshLambertMaterial({ color: c, map: WINDOWS }));
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+const LAMP = { off: 0x2a2f38, red: 0xff3b30, amber: 0xffb300, green: 0x21d466 };
+
+function box(parent, mat, w, h, d, x, y, z, shadow = true) {
+  const m = new THREE.Mesh(BOX, mat); m.scale.set(w, h, d); m.position.set(x, y, z);
+  m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m;
+}
+
+// Abstand der Fahrzeugfront vor der Haltelinie (negativ: schon darüber) für Auto i der Zufahrt l zur Zeit t.
+// Reine Funktion der Zeit, damit Vor- und Zurückspringen dasselbe Bild ergibt.
+function carX(run, l, i, t) {
+  const { arr, dep, cum } = run.lanes[l];
+  if (t >= dep[i]) {
+    const tau = t - dep[i];
+    return dep[i] > arr[i] ? -(tau < 1 ? GAP * tau * tau : GAP + 2 * GAP * (tau - 1)) : -V * tau;
+  }
+  const k = Math.min(run.n - 1, Math.floor(t));
+  const gone = cum[k] + (((run.replay.departures[k] >> l) & 1) ? t - Math.floor(t) : 0);   // Abfahrten bis t, die laufende anteilig
+  let x = (i - gone) * GAP;
+  const ahead = arr[i] - t;
+  if (ahead > 0) {
+    const slot = (i - cum[arr[i]]) * GAP, brake = 1.6;
+    const free = dep[i] > arr[i] ? (ahead >= brake ? V * (ahead - brake / 2) : V * ahead * ahead / (2 * brake)) : V * ahead;
+    x = Math.max(x, slot + free);
+  }
+  return x;
+}
+class World {
+  constructor(index) {
+    this.index = index;
+    const s = this.scene = new THREE.Scene();
+    s.fog = new THREE.Fog(0xdff0ff, 150, 330);
+    s.add(new THREE.HemisphereLight(0xffffff, 0xb8d8a0, 1.5));
+    const sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
+    sun.position.set(-70, 110, 50); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 10, far: 320 });
+    sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.5; s.add(sun);
+
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(420, 48), MAT.grass);
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; s.add(ground);
+    // Strassen, Trottoirs, Markierungen
+    box(s, MAT.walk, 2 * FAR, 0.24, 2 * ROAD + 6, 0, 0.12, 0, false); box(s, MAT.walk, 2 * ROAD + 6, 0.24, 2 * FAR, 0, 0.12, 0, false);
+    box(s, MAT.road, 2 * FAR, 0.3, 2 * ROAD, 0, 0.13, 0, false); box(s, MAT.road, 2 * ROAD, 0.3, 2 * FAR, 0, 0.13, 0, false);
+    for (let d = 11; d < FAR; d += 7) for (const sign of [-1, 1]) {
+      box(s, MAT.line, 0.22, 0.02, 3, 0, 0.29, sign * d, false); box(s, MAT.line, 3, 0.02, 0.22, sign * d, 0.29, 0, false);
+    }
+    for (let i = -3; i <= 3; i++) for (const sign of [-1, 1]) {   // Zebrastreifen
+      box(s, MAT.line, 0.6, 0.02, 2.2, i * 1.15, 0.29, sign * (ROAD + 1.6), false);
+      box(s, MAT.line, 2.2, 0.02, 0.6, sign * (ROAD + 1.6), 0.29, i * 1.15, false);
+    }
+    // Ampeln: Haltebalken leuchtet in der Signalfarbe, dazu ein Mast je Zufahrt
+    this.bars = []; this.lamps = [];
+    LANE.forEach((L, l) => {
+      const barMat = new THREE.MeshBasicMaterial({ color: LAMP.red });
+      const bar = new THREE.Mesh(BOX, barMat);
+      bar.scale.set(L.dx ? 0.9 : ROAD - 0.5, 0.06, L.dx ? ROAD - 0.5 : 0.9);
+      bar.position.set(-L.dx * (STOP + 0.4) + L.ox * 1.08, 0.31, -L.dz * (STOP + 0.4) + L.oz * 1.08); s.add(bar);
+      this.bars.push(barMat);
+      const px = -L.dx * (STOP + 0.2) + L.ox * 3.1, pz = -L.dz * (STOP + 0.2) + L.oz * 3.1;
+      box(s, MAT.pole, 0.32, 5.6, 0.32, px, 2.8, pz);
+      box(s, MAT.pole, 1.25, 3.3, 1.25, px, 6.6, pz);
+      const set = ["red", "amber", "green"].map((name, j) => {
+        const mat = new THREE.MeshBasicMaterial({ color: LAMP.off });
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), mat);
+        lamp.position.set(px, 7.6 - j * 1.0, pz); lamp.scale.set(L.dx ? 1.35 : 1.2, 0.8, L.dx ? 1.2 : 1.35); s.add(lamp);
+        return { mat, name };
+      });
+      this.lamps.push(set);
+    });
+    // Warnring für „Grün für niemanden“
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(ROAD * 1.2, ROAD * 1.75, 48), new THREE.MeshBasicMaterial({ color: 0xf0a31c, transparent: true, opacity: 0, depthWrite: false }));
+    this.ring.rotation.x = -Math.PI / 2; this.ring.position.y = 0.34; s.add(this.ring);
+
+    // Häuser und Bäume: gleicher Zufall für beide Welten, damit beide Seiten dieselbe Stadt zeigen
+    const r = rng(7);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
+      const x = sx * (ROAD + 12 + i * 19), z = sz * (ROAD + 12 + j * 19), roll = r();
+      // vorn an der Kreuzung ein Park, damit nichts die Sicht verdeckt
+      if (roll < 0.22 || (sx > 0 && sz > 0 && Math.hypot(x, z) < 62)) { for (let t = 0; t < 3; t++) this.tree(x + (r() - 0.5) * 11, z + (r() - 0.5) * 11, 0.9 + r() * 0.8, r); continue; }
+      const near = Math.hypot(x, z) < 70, front = sx > 0 && sz > 0;       // vorn (zur Kamera) und nah an der Kreuzung bleiben die Häuser niedrig
+      const w = 10 + r() * 5, d = 10 + r() * 5, h = front ? 4 + r() * 4 : near ? 6 + r() * 6 : 6 + r() * r() * 26;
+      const mat = HOUSE[Math.floor(r() * HOUSE.length)];
+      box(s, [mat, mat, MAT.roof, MAT.roof, mat, mat], w, h, d, x, h / 2, z);
+      if (r() < 0.6) box(s, MAT.roof, w * 0.5, 1.6, d * 0.5, x, h + 0.8, z);
+    }
+    for (let d = 16; d < FAR; d += 15) for (const sign of [-1, 1]) for (const side of [-1, 1]) {
+      this.tree(side * (ROAD + 2), sign * d, 0.75, r); this.tree(sign * d, side * (ROAD + 2), 0.75, r);
+    }
+
+    // Autos: zwei Instanz-Netze (Karosserie, Kabine)
+    const MAXCARS = 260;
+    this.body = new THREE.InstancedMesh(new RoundedBoxGeometry(1.95, 1.05, LEN, 3, 0.32), new THREE.MeshLambertMaterial({ color: 0xffffff }), MAXCARS);
+    this.cabin = new THREE.InstancedMesh(new RoundedBoxGeometry(1.7, 0.85, 2.1, 3, 0.3), MAT.glass, MAXCARS);
+    for (const m of [this.body, this.cabin]) { m.castShadow = true; m.frustumCulled = false; s.add(m); }
+    this.max = MAXCARS;
+  }
+  tree(x, z, k, r) {
+    box(this.scene, MAT.trunk, 0.5 * k, 2.4 * k, 0.5 * k, x, 1.2 * k, z);
+    const top = new THREE.Mesh(new THREE.IcosahedronGeometry(2.1 * k, 1), MAT.leaf[Math.floor(r() * 3)]);
+    top.position.set(x, 3.7 * k, z); top.castShadow = true; this.scene.add(top);
+  }
+  draw(run, t, real) {
+    const k = Math.min(run.n - 1, Math.floor(t));
+    const code = run.replay.signal[k];
+    for (let l = 0; l < 4; l++) {
+      const axis = l < 2 ? 0 : 1;
+      const state = code === axis ? "green" : code === 2 + axis ? "amber" : "red";
+      this.bars[l].color.setHex(LAMP[state]);
+      for (const lamp of this.lamps[l]) lamp.mat.color.setHex(lamp.name === state ? LAMP[state] : LAMP.off);
+    }
+    const idle = run.idle[k];
+    this.ring.material.opacity += ((idle ? 0.55 + 0.3 * Math.sin(real * 7) : 0) - this.ring.material.opacity) * 0.25;
+
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    let count = 0, longest = 0;
+    for (let l = 0; l < 4 && count < this.max; l++) {
+      const { arr, cum } = run.lanes[l], L = LANE[l];
+      q.setFromAxisAngle(up, L.rot);
+      let before = -Infinity;
+      for (let i = Math.max(0, cum[k] - 14); i < arr.length && count < this.max; i++) {
+        if (arr[i] - t > 22) break;
+        const x = Math.max(carX(run, l, i, t), before + MINGAP);   // nie näher als eine Wagenlänge plus Lücke auffahren
+        before = x;
+        if (x < -FAR || x > FAR) continue;
+        if (x > longest && t >= arr[i]) longest = x;
+        const c = x + LEN / 2 + STOP;
+        p.set(-L.dx * c + L.ox, 0.92, -L.dz * c + L.oz);
+        m.compose(p, q, one); this.body.setMatrixAt(count, m);
+        this.body.setColorAt(count, col.setHex(PALETTE[(i * 7 + l * 3 + (i >> 2)) % PALETTE.length]));
+        p.y = 1.72; p.x += L.dx * 0.25; p.z += L.dz * 0.25;
+        m.compose(p, q, one); this.cabin.setMatrixAt(count, m);
+        count++;
+      }
+    }
+    this.body.count = this.cabin.count = count;
+    this.body.instanceMatrix.needsUpdate = this.cabin.instanceMatrix.needsUpdate = true;
+    if (this.body.instanceColor) this.body.instanceColor.needsUpdate = true;
+    return longest;
+  }
+}
+
+// ---------- Bühne ----------
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas: $("gl"), antialias: true, alpha: true }); }
+catch (e) { $("fail").style.display = "flex"; throw e; }
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setScissorTest(true);
+const worlds = [new World(0), new World(1)];
+const camera = new THREE.PerspectiveCamera(30, 1, 5, 900);
+let radius = 135, W = 1, H = 1;
+function resize() {
+  W = innerWidth; H = innerHeight; renderer.setSize(W, H, false);
+  camera.aspect = (SOLO ? W : W / 2) / H;
+  if (STORY) camera.setViewOffset(W, H, 0, H * 0.1, W, H);
+  if (MIND) camera.setViewOffset(W, H, W * 0.2, H * 0.02, W, H);      // Kreuzung nach links rücken: rechts liegt die Tafel
+  if (!SOLO) camera.setViewOffset(W / 2, H, 0, H * 0.07, W / 2, H);   // Bild nach oben rücken: unten liegt die Vergleichsleiste
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize); resize();
+
+// ---------- Texte ----------
+$("title").innerHTML = "Kapitel " + C.chapter + " · <span>" + C.title + "</span>";
+$("caption").textContent = C.caption;
+$("caption").textContent += " Beide Ampeln bekommen dieselben Autos.";
+if (MIND) {
+  $("title").innerHTML = "So denkt <span>die Ampel</span>";
+  $("caption").textContent = "Jede Sekunde stellt sie sich dieselbe Frage: Grün halten oder wechseln? Niemand hat ihr Regeln gegeben, die Zahlen hat sie in 500 Trainingsstunden selbst gelernt.";
+}
+$("name-0").textContent = C.duel[0].label; $("name-1").textContent = C.duel[1].label;
+$("seek").max = N;
+
+let stage = stages ? stages.length - 1 : -1;
+const rightRun = () => (stages ? stages[stage].run : runs[1]);
+
+// ---------- Seitentafel: Lernkurve (Kapitel 3) oder Ergebnistabelle (Kapitel 4) ----------
+const panel = $("panel"), extra = $("extra");
+if (C.results) {
+  const rows = C.results.rows.map((r) => `<tr class="${r.key.startsWith("agent") ? "me" : ""}"><td>${r.label.replace(/ \(.*\)/, "")}</td><td>${fmt(r.mean_wait, 1)} s</td><td>${r.improvement ? pct(r.improvement) : "–"}</td><td>${fmt(r.max_wait_ns)} s</td><td>${fmt(r.max_wait_ow)} s</td></tr>`).join("");
+  panel.innerHTML = `<h2>Ergebnis über alle ${C.n_seeds} Testläufe · ${C.results.scenario.label}</h2><table><tr><th>Steuerung</th><th>Ø Wartezeit</th><th>ggü. Tagesplan</th><th>Längste N/S</th><th>Längste O/W</th></tr>${rows}</table><p>Längste Wartezeit eines einzelnen Autos je Richtung, über alle Testläufe. Der Wartezeit-Schutz greift ab ${C.rules.max_wait} s ein.</p>`;
+  extra.innerHTML = `<span class="sep" style="display:inline-block;vertical-align:middle"></span> <button id="toggle">Ergebnistabelle</button>`;
+} else if (C.curve) {
+  const cv = C.curve, w = 440, h = 230, padL = 38, padB = 26, top = Math.max(...cv.max) * 1.05;
+  const X = (e) => padL + (e / cv.episodes[cv.episodes.length - 1]) * (w - padL - 8), Y = (v) => 8 + (1 - v / top) * (h - padB - 8);
+  const line = cv.episodes.map((e, i) => `${X(e)},${Y(cv.mean[i])}`).join(" ");
+  const band = cv.episodes.map((e, i) => `${X(e)},${Y(cv.max[i])}`).concat(cv.episodes.map((e, i) => `${X(e)},${Y(cv.min[i])}`).reverse()).join(" ");
+  const ticks = [0, 20, 40, 60].filter((v) => v < top).map((v) => `<text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#5d6878">${v}</text><line x1="${padL}" x2="${w - 8}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e8ee"/>`).join("");
+  const marks = stages.map((s, i) => `<circle id="mark-${i}" cx="${X(s.episodes)}" cy="${Y(cv.mean[cv.episodes.indexOf(s.episodes)])}" r="6" fill="#fff" stroke="#4073D6" stroke-width="3"/>`).join("");
+  panel.innerHTML = `<h2>Lernkurve · Wartezeit je Auto in der Rushhour</h2><svg viewBox="0 0 ${w} ${h}">${ticks}<polygon points="${band}" fill="#4073D6" opacity=".16"/><line x1="${padL}" x2="${w - 8}" y1="${Y(cv.baseline)}" y2="${Y(cv.baseline)}" stroke="#8a93a3" stroke-dasharray="5 4" stroke-width="2"/><text x="${w - 10}" y="${Y(cv.baseline) - 6}" text-anchor="end" font-size="11" fill="#5d6878">Feste Ampel ${fmt(cv.baseline, 1)} s</text><polyline points="${line}" fill="none" stroke="#4073D6" stroke-width="3"/>${marks}<text x="${padL}" y="${h - 6}" font-size="11" fill="#5d6878">0</text><text x="${w - 8}" y="${h - 6}" text-anchor="end" font-size="11" fill="#5d6878">${cv.episodes[cv.episodes.length - 1]} Trainingsepisoden</text></svg><p>Linie: Mittel über die Trainingsläufe, Fläche: schlechtester bis bester Lauf (Validierungs-Seeds).</p>`;
+  extra.innerHTML = `<span class="sep" style="display:inline-block;vertical-align:middle"></span> Training: ` + stages.map((s, i) => `<button data-stage="${i}">${s.episodes}</button>`).join("") + ` <button id="toggle">Lernkurve</button>`;
+  extra.style.fontSize = "calc(var(--u) * 1.2)"; extra.style.color = "var(--muted)";
+  extra.querySelectorAll("[data-stage]").forEach((b) => b.onclick = () => setStage(+b.dataset.stage));
+}
+if ($("toggle")) $("toggle").onclick = () => { panel.classList.toggle("open"); $("toggle").classList.toggle("on", panel.classList.contains("open")); };
+function setStage(i) {
+  stage = i;
+  extra.querySelectorAll("[data-stage]").forEach((b) => b.classList.toggle("on", +b.dataset.stage === i));
+  stages.forEach((s, j) => $("mark-" + j).setAttribute("fill", j === i ? "#4073D6" : "#fff"));
+  $("name-1").textContent = C.duel[1].label + " · nach " + stages[i].episodes + " Episoden";
+  $("end").classList.remove("on");
+}
+if (stages) setStage(stage);
+
+// ---------- Abspielen ----------
+let t = 0, playing = false, speed = 16, last = performance.now(), real = 0;
+const speeds = [1, 2, 4, 8, 16, 32];
+$("speeds").innerHTML = speeds.map((s) => `<button data-speed="${s}">${s}×</button>`).join("");
+const markSpeed = () => $("speeds").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.speed === speed));
+$("speeds").querySelectorAll("button").forEach((b) => b.onclick = () => { speed = +b.dataset.speed; markSpeed(); });
+markSpeed();
+function setPlaying(on) { if (STORY) { playing = on; return; } playing = on && t < N; if (on && t >= N) { t = 0; playing = true; } $("play").textContent = playing ? "❚❚" : "▶"; if (playing) $("end").classList.remove("on"); }
+$("play").onclick = () => setPlaying(!playing);
+$("restart").onclick = () => { t = 0; setPlaying(true); };
+$("seek").oninput = () => { t = +$("seek").value; $("end").classList.remove("on"); };
+addEventListener("keydown", (e) => {
+  if (e.key === " ") { setPlaying(!playing); e.preventDefault(); }
+  else if (e.key === "ArrowRight") t = Math.min(N, t + 10);
+  else if (e.key === "ArrowLeft") t = Math.max(0, t - 10);
+});
+
+const waitAt = (run, x) => { const k = Math.min(run.n, Math.floor(x)), a = k ? run.replay.total_wait[k - 1] : 0, b = k < run.n ? run.replay.total_wait[k] : a; return a + (b - a) * (x - k); };
+const DETAIL = !!(C.results || stages);                       // längste Wartezeit nur dort, wo sie Thema ist (Kapitel 3 und 4)
+const raceMax = () => Math.max(waitAt(runs[0], N), waitAt(rightRun(), N));
+function hud() {
+  const pair = [runs[0], rightRun()], k = Math.min(N - 1, Math.floor(t)), done = Math.min(N, Math.floor(t));
+  const w = pair.map((r) => waitAt(r, t)), full = raceMax();
+  pair.forEach((r, i) => {
+    $("wait-" + i).textContent = fmt(w[i] / 60, 1);
+    $("race-" + i).style.width = (100 * w[i] / full) + "%";
+    const mw = r.replay.max_wait;
+    $("sub-" + i).innerHTML = `Wartezeit aller Autos<br>Grün für niemanden: <b>${r.idleSum[done]} s</b>` +
+      (DETAIL ? `<br>Längste Wartezeit: <b>${Math.max(mw[0][k], mw[1][k])} s</b>` + (r.replay.guard[k] ? ` · Schutz-Eingriffe: <b>${r.replay.guard[k]}</b>` : "") : "");
+    $("badge-" + i).classList.toggle("on", !!r.idle[k] && t < N);
+  });
+  const diff = $("diff"), ready = t >= 60 && w[0] > 0, d = ready ? 1 - w[1] / w[0] : 0;
+  $("diff-num").textContent = ready ? pct(d) : "…";
+  diff.classList.toggle("worse", d < 0);
+  $("seek").value = Math.floor(t); $("clock").textContent = clock(Math.min(t, N)) + " / " + clock(N);
+}
+function finish() {
+  const pair = [runs[0], rightRun()], d = 1 - waitAt(pair[1], N) / waitAt(pair[0], N), final = !stages || stage === stages.length - 1;
+  $("end-num").textContent = pct(d); $("end-num").classList.toggle("worse", d < 0);
+  $("end-title").textContent = (d >= 0 ? "weniger" : "mehr") + " Wartezeit in diesen " + Math.round(N / 60) + " Minuten";
+  $("end-1").innerHTML = final ? `Ganze Stunde, dieser Lauf: <b>${pct(C.hour.seed_improvement)}</b>` : `Nach nur ${stages[stage].episodes} Trainingsepisoden.`;
+  $("end-2").innerHTML = final ? `Mittel über ${C.hour.n_seeds} Testläufe: <b>${pct(C.hour.improvement)}</b> · besser in ${C.hour.wins} von ${C.hour.n_seeds}` : "Schalte unten auf mehr Training um.";
+  $("end").classList.add("on");
+  if (C.results) { panel.classList.add("open"); $("toggle").classList.add("on"); }
+}
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; real += dt;
+  if (STORY) storyTick(dt);
+  else if (playing) { t += dt * speed; if (t >= N) { if (HERO) t = 0; else { t = N; setPlaying(false); finish(); } } }
+  hud();
+  if (MIND) mindTick();
+  const pair = [runs[0], rightRun()];
+  // Kamera: langsamer Schwenk, zieht zurück, wenn die Schlangen länger werden (für beide Seiten gleich)
+  const tt = Math.min(t, N - 0.001), views = [[0, 0, W / 2, H], [W / 2, 0, W / 2, H]];
+  let longest = 0;
+  const lens = pair.map((run, i) => worlds[i].draw(run, tt, real));
+  longest = Math.max(...lens);
+  radius += (THREE.MathUtils.clamp(118 + longest * 0.9, 135, 215) - radius) * Math.min(1, dt * 0.8);
+  let az = HERO ? 0.62 + real * 0.045 : 0.62 + 0.16 * Math.sin(real * 0.13), el = HERO ? 0.5 : 0.66;
+  if (HERO) radius = 150;
+  if (STORY) { radius = shot.r; az = shot.az; el = shot.el; }
+  if (MIND) radius = Math.min(radius, 150);
+  camera.position.set(radius * Math.cos(el) * Math.sin(az), radius * Math.sin(el), radius * Math.cos(el) * Math.cos(az));
+  camera.lookAt(0, 0, 10);
+  if (SOLO) { renderer.setViewport(0, 0, W, H); renderer.setScissor(0, 0, W, H); renderer.render(worlds[STORY ? 0 : MIND ? 1 : HERO_SIDE].scene, camera); }
+  else worlds.forEach((w, i) => { renderer.setViewport(...views[i]); renderer.setScissor(...views[i]); renderer.render(w.scene, camera); });
+  requestAnimationFrame(frame);
+}
+
+// ---------- So denkt die Ampel ----------
+// Zeigt die aufgezeichneten Q-Werte der lernenden Ampel (replay.q): je Sekunde ein Wert für Halten und einen für Wechseln.
+// Q ist die erwartete Summe der Belohnungen (minus ein Punkt je wartendes Auto und Sekunde); gezeigt wird −Q.
+function mindTick() {
+  const r = rightRun().replay, k = Math.min(N - 1, Math.floor(t)), s = r.signal, prev = k ? s[k - 1] : 0;
+  const axis = prev === 1 || prev === 3 ? 1 : prev === 4 ? (() => { let j = k - 1; while (j >= 0 && s[j] === 4) j--; return j >= 0 && s[j] === 3 ? 1 : 0; })() : 0;
+  let elapsed = 0; if (prev < 2) while (k - 1 - elapsed >= 0 && s[k - 1 - elapsed] === prev) elapsed++;
+  const q = (l) => (k ? r.queues[l][k - 1] : 0), ns = q(0) + q(1), ow = q(2) + q(3);
+  const clearing = prev >= 2, locked = clearing || elapsed < C.rules.min_green;
+  // Während der Räumung ist «Grün» die Achse, die als nächste fährt
+  const green = clearing ? 1 - axis : axis, onGreen = green ? ow : ns, onRed = green ? ns : ow;
+  $("m-green").textContent = onGreen; $("m-red").textContent = onRed;
+  $("m-green-n").textContent = onGreen === 1 ? "Auto wartet" : "Autos warten"; $("m-red-n").textContent = onRed === 1 ? "Auto wartet" : "Autos warten";
+  $("m-green-l").textContent = (green ? "Ost–West" : "Nord–Süd") + (clearing ? " · bekommt gleich Grün" : " · hat Grün");
+  $("m-red-l").textContent = (green ? "Nord–Süd" : "Ost–West") + " · hat Rot";
+  $("m-time").textContent = clearing ? "–" : elapsed + " s"; $("m-time-l").textContent = clearing ? "Kreuzung wird geräumt" : "so lange ist schon Grün";
+  const hold = -r.q[k][0], sw = -r.q[k][1], pick = r.action[k];
+  $("m-hold").textContent = fmt(hold); $("m-switch").textContent = fmt(sw);
+  $("m-opt-0").classList.toggle("win", hold <= sw); $("m-opt-1").classList.toggle("win", sw < hold);
+  $("m-gap").textContent = "Unterschied: " + fmt(Math.abs(hold - sw));
+  const d = $("m-decision");
+  d.className = "m-decision " + (locked ? "lock" : pick ? "switch" : "hold");
+  d.innerHTML = locked ? (clearing ? "Räumung läuft <small>Sicherheitsregel: 3 Sekunden, keine Wahl</small>" : `Wechsel noch gesperrt <small>Sicherheitsregel: mindestens ${C.rules.min_green} Sekunden Grün</small>`)
+    : pick ? "Wechseln <small>verspricht weniger Wartezeit</small>" : "Grün halten <small>verspricht weniger Wartezeit</small>";
+}
+
+// ---------- Problem-Film ----------
+// Zeigt nur die feste Ampel in der Rushhour. Alle Zahlen stammen aus demselben aufgezeichneten Lauf wie das Duell.
+const SV = 1.5;                                                // Simulationssekunden je Filmsekunde
+const shot = { r: 175, el: 0.5, az: 0.3 };
+let st = 0, scene = -1, sceneAt = 0, S0 = 0;
+const story = STORY ? (() => {
+  const run = runs[0], q = run.replay.queues, waiting = (k) => q[0][k] + q[1][k] + q[2][k] + q[3][k];
+  // Startpunkt so legen, dass in Szene 3 wirklich «Grün für niemanden» zu sehen ist
+  const IDLE_AT = 17;
+  // … und davor (Szene 2) möglichst viele Autos warten
+  let hit = -1, best = -1;
+  const BEFORE = Math.round((IDLE_AT - 9) * SV);
+  for (let k = Math.ceil(IDLE_AT * SV) + 60; k < N - 120; k++) {
+    if (!run.idle[k] || run.idle[k - 1]) continue;
+    let n = 0; while (run.idle[k + n]) n++;
+    if (n >= 5 && waiting(k - BEFORE) > best) { best = waiting(k - BEFORE); hit = k; }
+  }
+  S0 = Math.max(0, (hit < 0 ? 300 : hit) - IDLE_AT * SV);
+  const total = waitAt(run, N) / 60, hours = Math.floor(total / 60), mins = Math.round(total - hours * 60);
+  const scenes = [
+    { at: 0, tag: "Das Problem", k: "Montagmorgen, 7.30 Uhr", h: "Rushhour auf der Hauptachse.", cam: { r: 178, el: 0.5, az: 0.3, w: 0.05 } },
+    { at: 6, tag: "Das Problem", k: "Jetzt gerade", h: `<b id="st-count">0</b> Autos warten an der Kreuzung.`, cam: { r: 122, el: 0.36, az: 1.0, w: 0.03 } },
+    { at: 13, tag: "Das Problem", k: "Die Ursache", h: "Die Ampel schaltet nach festem Zeitplan.", b: "<p>Egal, ob jemand kommt.</p>", cam: { r: 96, el: 0.82, az: 0.62, w: 0.02 } },
+    { at: 25, tag: "Das Problem", k: "Die Folge, in nur 15 Minuten", h: `${hours ? hours + " h " : ""}${mins} min Wartezeit`, b: `<p>an einer einzigen Kreuzung. <b>${run.idleSum[N]} Sekunden</b> lang hatte dabei eine leere Strasse Grün.</p>`, cam: { r: 195, el: 0.6, az: 1.5, w: 0.04 } },
+    { at: 34, tag: "Use Case", k: "Der Auftrag · Tiefbauamt einer Stadt", h: "Weniger Wartezeit, ohne Umbau.", b: "<ul><li>Die Strasse bleibt, wie sie ist.</li><li>Nur die Steuerung der Ampel wird ausgetauscht.</li><li>Sicherheit und Fairness bleiben feste Regeln.</li></ul>", cam: { r: 152, el: 0.5, az: 2.1, w: 0.035 } },
+    { at: 47, tag: "Unsere Frage", k: "", h: "Kann eine Ampel das selbst lernen?", big: true, cam: { r: 168, el: 0.55, az: 2.7, w: 0.03 } },
+  ];
+  $("st-dots").innerHTML = scenes.map(() => "<i></i>").join("");
+  $("st-play").onclick = () => setPlaying(!playing);
+  $("st-again").onclick = () => { st = 0; scene = -1; setPlaying(true); };
+  return { scenes, run, waiting };
+})() : null;
+function storyTick(dt) {
+  if (playing) st += dt;
+  t = S0 + (st * SV) % (N - S0 - 1);
+  const { scenes, run, waiting } = story, k = Math.floor(t);
+  let now = 0; while (now + 1 < scenes.length && st >= scenes[now + 1].at) now++;
+  if (now !== scene) {
+    const fresh = scene < 0; scene = now; sceneAt = scenes[now].at;
+    const s = scenes[now], card = $("st-card");
+    $("st-tag").textContent = s.tag; $("st-k").textContent = s.k; $("st-h").innerHTML = s.h; $("st-b").innerHTML = s.b || "";
+    card.classList.toggle("big", !!s.big);
+    card.classList.remove("on"); void card.offsetWidth; card.classList.add("on");
+    [...$("st-dots").children].forEach((d, i) => d.classList.toggle("on", i <= now));
+    if (fresh) Object.assign(shot, { r: s.cam.r, el: s.cam.el, az: s.cam.az });
+  }
+  const count = $("st-count"); if (count) count.textContent = waiting(k);
+  $("st-flag").classList.toggle("on", scene === 2 && !!run.idle[k]);
+  $("st-play").textContent = playing ? "❚❚" : "▶";
+  const c = scenes[scene].cam, ease = Math.min(1, dt * 1.1), az = c.az + (st - sceneAt) * c.w;
+  shot.r += (c.r - shot.r) * ease; shot.el += (c.el - shot.el) * ease; shot.az += (az - shot.az) * ease;
+}
+
+requestAnimationFrame(frame);
+if (MIND) { speed = 1; t = 45; markSpeed(); }
+if (STORY) { st = +QUERY.get("at") || 0; setPlaying(true); }   // &at=25 springt zum Proben an eine Stelle
+else if (HERO) { speed = 3; t = 240; setPlaying(true); }
+else if (QUERY.get("auto") !== "0") setTimeout(() => setPlaying(true), 900);
+})();
+</script>
+</body>
+</html>
