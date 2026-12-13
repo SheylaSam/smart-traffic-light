@@ -61,7 +61,7 @@ Die Präsentation ist die HTML-Seite in [`docs/praesentation/`](../praesentation
 
 ## Grenzen
 
-- Die Läufe sind fest: Seed, Szenario und Ausschnitt lassen sich im Widget nicht ändern. Ein lokaler Server, der denselben Player mit frisch berechneten Läufen für beliebige Seeds ausliefert, ist offen (Issue #17).
+- Die Läufe sind fest: Seed, Szenario und Ausschnitt lassen sich im Widget nicht ändern. Ein lokaler Server mit frisch berechneten Läufen für beliebige Seeds wurde bewusst nicht gebaut (siehe [Roadmap](../roadmap.md)).
 - Der Ausschnitt zeigt 15 von 60 Minuten. Das Ergebnis über die ganze Stunde und über alle Testläufe steht am Ende des Abspielens und in Kapitel 4.
 - Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung; die Fahrzeugbilder sind zwischen diskreten Zuständen interpoliert.
 
