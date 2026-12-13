@@ -1,5 +1,7 @@
 # Präsentations-Widgets
 
+> Wer das Projekt nur anschauen will, öffnet die [Präsentation](../praesentation/README.md): Sie zeigt dieselben Läufe als 3D-Duell und alles Übrige an einem Ort. Die Widgets hier sind die flache Ansicht mit allen Details, und aus ihnen stammen die Replay-Daten der Präsentation.
+
 Vier eigenständige HTML-Dateien, eine pro Kapitel der Präsentation. Jede zeigt zwei Kreuzungen nebeneinander, die **dieselben Autos** sehen: links die feste Ampel (Tagesplan), rechts die lernende Ampel. Die Widgets spielen nur ab, was vorher berechnet wurde; sie rechnen nichts nach und trainieren nichts.
 
 | Datei | Kapitel | Szenario | Seed | Was zu sehen ist |
@@ -51,7 +53,7 @@ smart-traffic export-replays                    # outputs/replays/kapitel-1.json
 smart-traffic build-widget                      # docs/widget/kapitel-1.html … kapitel-4.html
 ```
 
-`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB (die Grenze stammt aus dem früheren Plan, die Widgets in Hazu einzubetten); `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
+`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB; `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
 
 ## Verwendung in der Präsentation
 
@@ -59,7 +61,7 @@ Die Präsentation ist die HTML-Seite in [`docs/praesentation/`](../praesentation
 
 ## Grenzen
 
-- Die Läufe sind fest: Seed, Szenario und Ausschnitt lassen sich im Widget nicht ändern. Ein lokaler Server, der denselben Player mit frisch berechneten Läufen für beliebige Seeds ausliefert, ist offen (Issue #17).
+- Die Läufe sind fest: Seed, Szenario und Ausschnitt lassen sich im Widget nicht ändern. Ein lokaler Server mit frisch berechneten Läufen für beliebige Seeds wurde bewusst nicht gebaut (siehe [Roadmap](../roadmap.md)).
 - Der Ausschnitt zeigt 15 von 60 Minuten. Das Ergebnis über die ganze Stunde und über alle Testläufe steht am Ende des Abspielens und in Kapitel 4.
 - Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung; die Fahrzeugbilder sind zwischen diskreten Zuständen interpoliert.
 

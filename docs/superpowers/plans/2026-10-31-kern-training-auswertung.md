@@ -12,7 +12,7 @@
 
 **Zusammenarbeit (Spec §5):** Vor dem Start wird jeder Task als GitHub Issue mit Verweis auf diesen Plan angelegt und auf ein Projekt-Board gesetzt; Tasks ohne offene Abhängigkeit bekommen das Label `guter Einstieg`. Gearbeitet wird auf einem Branch mit Pull Request.
 
-**Folgepläne (nach dem Prüfpunkt):** Plan 2 „Replay-Export & Widget“ (Spec 6.7, 6.8), Plan 3 „Hazu-Präsentation“ (Spec 4). Sie bauen auf den Schnittstellen dieses Plans auf und werden erst geschrieben, wenn die Ergebnisse aus Task 9 vorliegen.
+**Folgepläne (nach dem Prüfpunkt):** Plan 2 „Replay-Export & Widget“ (Spec 6.7, 6.8), Plan 3 „Präsentation“ (Spec 4). Sie bauen auf den Schnittstellen dieses Plans auf und werden erst geschrieben, wenn die Ergebnisse aus Task 9 vorliegen.
 
 ## Global Constraints
 
@@ -698,7 +698,7 @@ git commit -m "Add evaluation, plots, tune/train/evaluate CLI and CI"
 
 - [ ] **Step 1: Doku anpassen**
 
-README: Schnellstart mit `simulate`, `tune`, `train`, `evaluate`, `scripts/reproduce.sh`, `pip install -e .[analysis]`; Struktur um `training/`, `scenarios/`, `models/`, `docs/results/` ergänzen. `docs/design.md`: neue Regeln (Anfahrverlust, Maximalgrün, Wartezeit-Schutz) unter „Erste Simulationsversion“ nachtragen; „Offene Entscheidungen“ durch Verweis auf die Spec ersetzen. `docs/roadmap.md`: erledigte Punkte abhaken, Replay/Widget/Hazu als nächste Pakete. `configs/README.md`: Szenarien liegen in `src/smart_traffic/scenarios/`.
+README: Schnellstart mit `simulate`, `tune`, `train`, `evaluate`, `scripts/reproduce.sh`, `pip install -e .[analysis]`; Struktur um `training/`, `scenarios/`, `models/`, `docs/results/` ergänzen. `docs/design.md`: neue Regeln (Anfahrverlust, Maximalgrün, Wartezeit-Schutz) unter „Erste Simulationsversion“ nachtragen; „Offene Entscheidungen“ durch Verweis auf die Spec ersetzen. `docs/roadmap.md`: erledigte Punkte abhaken, Replay/Widget/Präsentation als nächste Pakete. `configs/README.md`: Szenarien liegen in `src/smart_traffic/scenarios/`.
 
 - [ ] **Step 2: Gesamtlauf im Hintergrund starten**
 

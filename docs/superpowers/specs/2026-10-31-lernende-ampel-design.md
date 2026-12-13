@@ -17,7 +17,7 @@ Das Projekt soll direkt zeigen, was im Kurs behandelt wurde: MDP (Zustand, Aktio
 **Ziele**
 - Ein trainierter, tabellarischer Q-Learning-Agent, der die Wartezeit gegenüber einer realistisch eingestellten festen Ampel messbar senkt, vor allem in der Rushhour.
 - Ein ehrlicher, reproduzierbarer Vergleich über viele Testläufe, mit Streuung.
-- Eine Präsentation in Hazu, die als geführte Geschichte in vier Kapiteln funktioniert, mit einem Widget, das beide Ampeln nebeneinander abspielt.
+- Eine Präsentation, die als geführte Geschichte in vier Kapiteln funktioniert, mit einem Widget, das beide Ampeln nebeneinander abspielt.
 - Ein Repository, in das Andrea jederzeit einsteigen kann: klare Aufgaben, Tests, CI.
 
 **Nicht-Ziele**
@@ -36,11 +36,11 @@ Das Projekt soll direkt zeigen, was im Kurs behandelt wurde: MDP (Zustand, Aktio
 - **Repo [Sheyla]:** Weiterarbeit im bestehenden `SheylaSam/smart-traffic-light` (privat). Python ≥ 3.10.
 - **Feste Regeln [Sheyla]:** Mindestgrünzeit und sichere Phasenwechsel (Gelb/Räumung) sind nicht Teil des Lernens. Bestehende Werte: Mindestgrün 5 s, Räumung 3 s (1 s Gelb, 2 s alle Rot).
 - **Abhängigkeiten [Claude]:** Der Simulations- und Lernkern bleibt ohne externe Bibliotheken. matplotlib kommt nur für Auswertungsgrafiken dazu (optionale Abhängigkeit, z. B. `pip install -e .[analysis]`).
-- **Hazu-Widget (technische Grenzen):** Ein Widget ist ein einzelnes HTML-Dokument in einem Sandbox-iframe, inline rund 750 × 422 px, als Vollbild oder in einer Folie bühnenfüllend (`data-bleed="contain"`). CDN-Skripte sind erlaubt, lokale Dateien nicht. Daten müssen eingebettet oder als Hazu-Datei hochgeladen werden.
+- **Widget (technische Grenzen):** Ein Widget ist ein einzelnes HTML-Dokument in einem Sandbox-iframe, inline rund 750 × 422 px, als Vollbild oder in einer Folie bühnenfüllend (`data-bleed="contain"`). CDN-Skripte sind erlaubt, lokale Dateien nicht. Daten müssen eingebettet werden.
 
 ## 4. Die Präsentation [Sheyla]
 
-Die Präsentation ist ein Hazu im Präsentationsmodus, eine Folie pro Element. Die vier Kapitel bilden die Mitte; drumherum ([Claude], von Sheyla grob bestätigt):
+Die Präsentation hat eine Folie pro Element. Die vier Kapitel bilden die Mitte; drumherum ([Claude], von Sheyla grob bestätigt):
 
 1. Titel
 2. Problem: „Warum warten wir an leeren Kreuzungen?“
@@ -133,9 +133,9 @@ Kalibrierziel: Unter dem Tagesplan (siehe 6.5) ist die Hauptachse in der Rushhou
 
 ### 6.8 Widget
 
-- Eine HTML-Vorlage im Repo (`widget/`), aus der ein Skript pro Kapitel eine eigenständige HTML-Datei mit eingebetteten Lauf-Daten baut. Diese Dateien werden in Hazu hochgeladen und in die Kapitel-Folien eingebettet.
+- Eine HTML-Vorlage im Repo (`widget/`), aus der ein Skript pro Kapitel eine eigenständige HTML-Datei mit eingebetteten Lauf-Daten baut. Diese Dateien werden in die Kapitel-Folien eingebettet.
 - Das Widget spielt nur ab und rechnet nichts nach. Die Anzeige „Grün für niemanden“ (Grünachse leer, auf der roten Achse wartet mindestens ein Fahrzeug) darf es aus den exportierten Daten ableiten.
-- Gestaltung nach Hazu-Hausstil: Schrift Lato, Hell-Modus, Primärfarbe #4073D6, Erfolg #43a047, Fehler #d32f2f. Rot und Grün stehen für die Signale; die beiden Steuerungen werden zusätzlich über Beschriftung unterschieden, nicht nur über Farbe. Das Widget muss inline (rund 750 × 422 px), bühnenfüllend auf dem Beamer (16:9) und im Hochformat lesbar sein.
+- Gestaltung: Schrift Lato, Hell-Modus, Primärfarbe #4073D6, Erfolg #43a047, Fehler #d32f2f. Rot und Grün stehen für die Signale; die beiden Steuerungen werden zusätzlich über Beschriftung unterschieden, nicht nur über Farbe. Das Widget muss inline (rund 750 × 422 px), bühnenfüllend auf dem Beamer (16:9) und im Hochformat lesbar sein.
 - (Soll) Der lokale Python-Server kann denselben Player mit frisch berechneten Läufen für beliebige Seeds ausliefern. Damit gibt es eine einzige Player-Implementierung, und die Rückfallebene ohne Internet sieht genauso aus wie die Präsentation.
 
 ### 6.9 Struktur im Repo
@@ -159,7 +159,7 @@ docs/results/             finale Grafiken und Tabellen (versioniert)
 
 ## 7. Prioritäten und grober Zeitplan [Claude]
 
-**Muss:** Szenarien, Umgebungsschnittstelle, Maximalgrün, Wartezeit-Schutz, Anfahrverlust, Zustandskodierung, Training mit Zwischenständen, Tagesplan und bester Plan je Szenario, Auswertung über Seeds, Replay-Export, Widget für alle vier Kapitel, Hazu-Präsentation.
+**Muss:** Szenarien, Umgebungsschnittstelle, Maximalgrün, Wartezeit-Schutz, Anfahrverlust, Zustandskodierung, Training mit Zwischenständen, Tagesplan und bester Plan je Szenario, Auswertung über Seeds, Replay-Export, Widget für alle vier Kapitel, Präsentation.
 **Soll:** verkehrsabhängige Faustregel, Detail-Panel mit Q-Werten, lokaler Server liefert denselben Player, Lernkurve über mehrere Trainingsläufe.
 **Kann:** Szenario `wechsel`, ein einzelnes Auto hervorheben, Umrechnung in „Stunden weniger Warten pro Tag“.
 
@@ -168,7 +168,7 @@ docs/results/             finale Grafiken und Tabellen (versioniert)
 | 2.–8.11. | Szenarien, Umgebungsschnittstelle, feste Regeln (Maximalgrün, Wartezeit-Schutz, Anfahrverlust), Zustand, Training, Tests |
 | 9.–15.11. | Vergleichspläne, Auswertung über Seeds, erste Ergebnisse. **Prüfpunkt:** Schlägt der Agent den Tagesplan in der Rushhour? Falls nein, zuerst Zustand/Belohnung/Training verbessern. |
 | 16.–22.11. | Replay-Export, Widget-Player |
-| 23.–29.11. | Hazu-Präsentation, Kapitel-Folien, Ergebnisgrafiken |
+| 23.–29.11. | Präsentation, Kapitel-Folien, Ergebnisgrafiken |
 | ab 30.11. | Feinschliff, Probelauf auf dem Beamer, Dokumentation, Puffer |
 
 ## 8. Erfolgskriterien
@@ -178,7 +178,7 @@ docs/results/             finale Grafiken und Tabellen (versioniert)
 - **Fairness:** Die längste Wartezeit je Richtung bleibt durch den Wartezeit-Schutz begrenzt (Tests belegen das). Der trainierte Agent löst den Schutz auf den Testläufen höchstens selten aus; die Zahl der Eingriffe und die längste Wartezeit je Richtung werden für alle Steuerungen offen gezeigt.
 - **Ehrlichkeit:** Der Abstand zum besten festen Plan je Szenario und zur verkehrsabhängigen Faustregel wird berichtet, wie auch immer er ausfällt.
 - **Reproduzierbarkeit:** Alle Zahlen, Grafiken und Replays lassen sich mit dokumentierten Befehlen aus Seeds und gespeicherten Q-Tabellen neu erzeugen; Tests und CI sind grün.
-- **Präsentation:** Alle vier Kapitel laufen in Hazu auf einem Beamer; die lokale Rückfallebene ist erprobt.
+- **Präsentation:** Alle vier Kapitel laufen auf einem Beamer; die lokale Rückfallebene ist erprobt.
 
 Verfehlt der Agent ein Kriterium trotz Nachbesserung, wird das Ergebnis trotzdem ehrlich berichtet und in „Grenzen & Ethik“ eingeordnet.
 
@@ -189,7 +189,7 @@ Verfehlt der Agent ein Kriterium trotz Nachbesserung, wird das Ergebnis trotzdem
 | Agent schlägt den Tagesplan nicht | Prüfpunkt in Woche 2; Klassen, γ, Explorationsplan, Trainingsdauer anpassen. Notfalls ehrlich berichten. |
 | Agent bleibt deutlich hinter der Faustregel | Als Befund in „Grenzen & Ethik“ einordnen (z. B. Informationsverlust durch Zustandsklassen); Präsentationsbotschaft entsprechend vorsichtiger formulieren. |
 | Training in reinem Python zu langsam | Früh messen; Episoden kürzen oder weniger Seeds. |
-| Widget-Grenzen in Hazu (Grösse, iframe) | Pro Kapitel eine eigene Datei, kürzerer Ausschnitt, spaltenweise Daten. |
+| Widget-Grenzen (Grösse, iframe) | Pro Kapitel eine eigene Datei, kürzerer Ausschnitt, spaltenweise Daten. |
 | Kein Internet am Präsentationstag | Lokaler Server mit demselben Player; zusätzlich eine Bildschirmaufnahme pro Kapitel. |
 | Andrea hat wenig Zeit | Aufgaben unabhängig zuschneiden; nichts auf dem kritischen Pfad hängt allein an Andrea. |
 
@@ -200,5 +200,5 @@ Genaue Klassengrenzen und Lernparameter, Dateinamen und CLI-Befehle, das genaue 
 ## 11. Noch offen, aber nicht blockierend [Sheyla]
 
 - Genaues Präsentationsdatum und Dauer: bestimmt, wie lang die Kapitel-Demos sein dürfen.
-- In welchem Hazu-Bereich die Präsentation liegt und ob Andrea dort Zugriff bekommt.
+- Wo die Präsentation liegt und ob Andrea dort Zugriff bekommt.
 - Ob zusätzlich ein schriftlicher Bericht verlangt ist und in welcher Form.
