@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Aus den trainierten Modellen entstehen pro Präsentationskapitel vorberechnete Läufe (Replays) und daraus vier eigenständige HTML-Widgets, die das Duell „Feste Ampel gegen lernende Ampel“ im Hazu-Hausstil abspielen.
+**Goal:** Aus den trainierten Modellen entstehen pro Präsentationskapitel vorberechnete Läufe (Replays) und daraus vier eigenständige HTML-Widgets, die das Duell „Feste Ampel gegen lernende Ampel“ in einem hellen, ruhigen Stil abspielen.
 
 **Architecture:** `replay/record.py` zeichnet eine Episode sekundengenau spaltenweise auf. `replay/chapters.py` wählt pro Kapitel den typischen Test-Seed (Median-Regel) und baut die Kapitel-Daten aus `models/` und den Auswertungsdateien von `evaluate`. `replay/build.py` setzt die Daten in eine HTML-Vorlage (`replay/player.html`, alles inline) und schreibt `docs/widget/kapitel-1.html` … `kapitel-4.html`. Der Player rechnet nichts nach, er spielt nur ab.
 
@@ -23,8 +23,8 @@
 - Replay-Fenster: die ersten 900 simulierten Sekunden der Episode (`REPLAY_SECONDS = 900`), höchstens die Episodendauer.
 - Kapitel: 1 = `normal`, 2–4 = `rushhour_ns`; Gegner in allen Kapiteln ist der Tagesplan.
 - Widget: ein einziges HTML-Dokument, CSS/JS inline, keine Netzwerkanfragen ausser optional Google Fonts (Lato) mit Fallback „Helvetica Neue“, Arial; läuft offline als Datei. Daten höchstens 1 MB pro Widget.
-- Widget-Grösse: inline in Hazu rund 750 × 422 px, bühnenfüllend 16:9, im Hochformat rund 390 px breit – überall lesbar, ohne Scrollen auf 750 × 422 (`html, body` 100vw/100vh, `overflow: hidden`).
-- Hazu-Hausstil: Schrift Lato; Hell-Modus; Farben `#4073D6` primär, `#2C5BA8` Hover, `#43a047` Erfolg, `#ef6c00` Warnung, `#d32f2f` Fehler, `#333` Text, `#666` sekundär, `#f8f9fa` Hintergrund, `#fff` Karten, `#e8e8e8` Rahmen; Radius 8 px Karten, 4 px Eingaben.
+- Widget-Grösse: inline eingebettet rund 750 × 422 px, bühnenfüllend 16:9, im Hochformat rund 390 px breit – überall lesbar, ohne Scrollen auf 750 × 422 (`html, body` 100vw/100vh, `overflow: hidden`).
+- Gestaltung: Schrift Lato; Hell-Modus; Farben `#4073D6` primär, `#2C5BA8` Hover, `#43a047` Erfolg, `#ef6c00` Warnung, `#d32f2f` Fehler, `#333` Text, `#666` sekundär, `#f8f9fa` Hintergrund, `#fff` Karten, `#e8e8e8` Rahmen; Radius 8 px Karten, 4 px Eingaben.
 - Rot/Grün stehen nur für Signale. Die beiden Steuerungen werden über Beschriftung (und in Diagrammen Linienstil/Marker) unterschieden, nie nur über Farbe.
 - Texte für Menschen deutsch, Schweizer Schreibweise (ss, kein ß); Bezeichner englisch. Commit-Messages englisch wie bisher.
 
@@ -330,9 +330,9 @@ git commit -m "Add replay widget player and build command"
 Run: `.venv/bin/smart-traffic evaluate --figures docs/results && .venv/bin/smart-traffic export-replays && .venv/bin/smart-traffic build-widget`
 Expected: `docs/results/` byte-identisch zum Stand vorher (`git status` zeigt dort keine Änderung); vier Widgets in `docs/widget/`, jedes < 1 MB; Demo-Seeds der Kapitel im Bericht notieren.
 
-- [ ] **Step 2: `scripts/reproduce.sh` um `export-replays` und `build-widget` ergänzen; README-Schnellstart und Struktur (`replay/`, `docs/widget/`) nachführen; `docs/roadmap.md` (Replay-Export und Widget erledigt; Server-Variante und Hazu-Präsentation offen); in `docs/results/README.md` auf die Widgets verweisen.**
+- [ ] **Step 2: `scripts/reproduce.sh` um `export-replays` und `build-widget` ergänzen; README-Schnellstart und Struktur (`replay/`, `docs/widget/`) nachführen; `docs/roadmap.md` (Replay-Export und Widget erledigt; Server-Variante und Präsentation offen); in `docs/results/README.md` auf die Widgets verweisen.**
 
-- [ ] **Step 3: `docs/widget/README.md` (deutsch):** was die vier Dateien zeigen, dass sie offline im Browser laufen (Rückfallebene), wie sie in Hazu eingebettet werden (Upload als `index.html`, Einbettung in die Kapitel-Folie, `data-bleed="contain"`), welcher Seed je Kapitel gezeigt wird und warum (Median-Regel).
+- [ ] **Step 3: `docs/widget/README.md` (deutsch):** was die vier Dateien zeigen, dass sie offline im Browser laufen (Rückfallebene), wie sie in die Präsentation eingebettet werden, welcher Seed je Kapitel gezeigt wird und warum (Median-Regel).
 
 - [ ] **Step 4: Tests laufen lassen**
 

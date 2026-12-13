@@ -51,7 +51,7 @@ smart-traffic export-replays                    # outputs/replays/kapitel-1.json
 smart-traffic build-widget                      # docs/widget/kapitel-1.html … kapitel-4.html
 ```
 
-`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB (die Grenze stammt aus dem früheren Plan, die Widgets in Hazu einzubetten); `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
+`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB; `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
 
 ## Verwendung in der Präsentation
 
