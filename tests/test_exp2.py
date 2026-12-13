@@ -4,7 +4,10 @@ import unittest
 from dataclasses import replace
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:
+    np = None
 
 from smart_traffic.agents.dqn import MLP, DQNAgent, DQNConfig, DQNController, features
 from smart_traffic.agents.state import encode_state, encode_state_wait, wait_bin
@@ -55,6 +58,7 @@ class PenaltyTest(unittest.TestCase):
         self.assertEqual(VARIANTS["D"].episodes, 300)
 
 
+@unittest.skipUnless(np, "numpy fehlt: pip install -e .[exp2]")
 class DQNTest(unittest.TestCase):
     def test_backprop_matches_finite_differences(self):
         rng = np.random.default_rng(0)

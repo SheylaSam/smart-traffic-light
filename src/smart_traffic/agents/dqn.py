@@ -4,24 +4,29 @@ Follows the DQN algorithm of the lecture (Woche 9) and Mnih et al. (2015): trans
 minibatches are sampled at random to break the correlation between consecutive steps, and the TD targets come
 from a separate target network that is copied from the online network every `target_every` environment steps.
 """
+from __future__ import annotations
+
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # numpy is optional: pip install -e ".[exp2]"
+    np = None
 
 from smart_traffic.simulation.intersection import Observation
 
 N_FEATURES = 7
 
 
-def features(obs: Observation, min_green: int) -> np.ndarray:
+def features(obs: Observation, min_green: int, max_green: int = 60, clearance: int = 3) -> np.ndarray:
     """The information of the tabular state, unrounded and relative to the green axis."""
     g, r = 2 * obs.green_axis, 2 * (1 - obs.green_axis)
     q = obs.queues
     return np.array([q[g] / 20, q[g + 1] / 20, q[r] / 20, q[r + 1] / 20,
-                     min(obs.green_elapsed, 60) / 60, float(obs.green_elapsed < min_green),
-                     obs.clearance_remaining / 3], dtype=np.float64)
+                     min(obs.green_elapsed, max_green) / max_green, float(obs.green_elapsed < min_green),
+                     obs.clearance_remaining / clearance], dtype=np.float64)
 
 
 @dataclass(frozen=True)
@@ -89,13 +94,15 @@ class MLP:
 
 
 class DQNAgent:
-    def __init__(self, config: DQNConfig = DQNConfig(), seed: int = 0):
+    def __init__(self, config: DQNConfig = DQNConfig(), seed: int = 0, buffers: bool = True):
+        if np is None:
+            raise ImportError('Variante D braucht numpy: pip install -e ".[exp2]"')
         self.config = config
         self.rng = np.random.default_rng(seed)
         self.online = MLP(N_FEATURES, config.hidden, 2, self.rng)
         self.target = MLP(N_FEATURES, config.hidden, 2, self.rng)
         self.target.copy_from(self.online)
-        n = config.buffer_size
+        n = config.buffer_size if buffers else 0  # a loaded agent only decides, it never learns
         self.s = np.zeros((n, N_FEATURES))
         self.a = np.zeros(n, dtype=np.int64)
         self.r = np.zeros(n)
@@ -146,7 +153,7 @@ class DQNAgent:
     @classmethod
     def load(cls, path: str | Path) -> "DQNAgent":
         data = json.loads(Path(path).read_text(encoding="utf-8"))
-        agent = cls(DQNConfig(**data["config"]), seed=0)
+        agent = cls(DQNConfig(**data["config"]), seed=0, buffers=False)
         agent.online.params = [np.array(p) for p in data["params"]]
         agent.target.copy_from(agent.online)
         agent.epsilon = 0.0
@@ -156,11 +163,11 @@ class DQNAgent:
 class DQNController:
     """Greedy controller around a trained network, usable wherever a controller is expected."""
 
-    def __init__(self, agent: DQNAgent, min_green: int):
-        self.agent, self.min_green = agent, min_green
+    def __init__(self, agent: DQNAgent, min_green: int, max_green: int = 60, clearance: int = 3):
+        self.agent, self.min_green, self.max_green, self.clearance = agent, min_green, max_green, clearance
 
     def act(self, observation: Observation) -> int:
-        return self.agent.act(features(observation, self.min_green), training=False)
+        return self.agent.act(features(observation, self.min_green, self.max_green, self.clearance), training=False)
 
     def q_values(self, observation: Observation) -> tuple[float, float]:
-        return self.agent.q_values(features(observation, self.min_green))
+        return self.agent.q_values(features(observation, self.min_green, self.max_green, self.clearance))

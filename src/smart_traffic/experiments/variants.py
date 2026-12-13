@@ -54,7 +54,7 @@ class DQNVariant:
         return self.config.episodes
 
     def controller(self, path: Path, sim: SimulationConfig):
-        return DQNController(DQNAgent.load(path), sim.min_green)
+        return DQNController(DQNAgent.load(path), sim.min_green, sim.max_green, sim.clearance)
 
 
 VARIANTS = {
@@ -76,7 +76,7 @@ def train_tabular(variant: TabularVariant, seed: int, scenarios: dict[str, Scena
 
 
 def _dqn_greedy_wait(agent: DQNAgent, scenario: Scenario, seeds, sim: SimulationConfig) -> float:
-    controller = DQNController(agent, sim.min_green)
+    controller = DQNController(agent, sim.min_green, sim.max_green, sim.clearance)
     saved = agent.epsilon
     waits = [run_episode(controller, scenario, s, sim).mean_wait for s in seeds]
     agent.epsilon = saved
@@ -101,12 +101,12 @@ def train_dqn(variant: DQNVariant, seed: int, scenarios: dict[str, Scenario], fo
         scenario = scenarios[rng.choice(names)].jittered(rng, base.jitter)
         env = TrafficEnv(scenario, sim)
         obs, _ = env.reset(rng.randrange(*EPISODE_SEED_RANGE))
-        x = features(obs, sim.min_green)
+        x = features(obs, sim.min_green, sim.max_green, sim.clearance)
         truncated = False
         while not truncated:
             action = agent.act(x)
             obs, reward, _, truncated, _ = env.step(action)
-            x2 = features(obs, sim.min_green)
+            x2 = features(obs, sim.min_green, sim.max_green, sim.clearance)
             agent.observe(x, action, reward, x2)
             x = x2
         done = episode + 1

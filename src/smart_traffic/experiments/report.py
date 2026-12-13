@@ -1,5 +1,6 @@
 """Experiment 2 report: hypothesis checks (plan section 4), Markdown tables and three figures."""
 from pathlib import Path
+from math import ceil
 from statistics import fmean
 import json
 
@@ -43,6 +44,16 @@ def tail_range(curves: dict[int, list[tuple[int, float]]], episodes: int) -> flo
     return fmean(spans)
 
 
+def most(n_runs: int) -> int:
+    """"Fast alle" Läufe aus dem Versuchsplan: 4 von 5, allgemein 80 % aufgerundet."""
+    return ceil(0.8 * n_runs)
+
+
+def runs_text(variants: dict) -> str:
+    counts = sorted({len(v["runs"]) for v in variants.values()})
+    return str(counts[0]) if len(counts) == 1 else f"{counts[0]}–{counts[-1]}"
+
+
 def check_hypotheses(summary: dict, variants: dict, curves: dict) -> list[dict]:
     out = []
 
@@ -55,7 +66,7 @@ def check_hypotheses(summary: dict, variants: dict, curves: dict) -> list[dict]:
         add("H1", "Längeres Training stabilisiert die Lernkurve.", a < l1,
             f"Spanne der Lernkurve im letzten Viertel: Lauf 1 {_de(l1, 2)} s, A {_de(a, 2)} s")
         counts = {sc: beats(summary, sc, "A", variants["A"]["runs"], "faustregel") for sc in RUSH}
-        add("H2", "Längeres Training reicht, um die Faustregel zu schlagen.", all(c >= 4 for c in counts.values()),
+        add("H2", "Längeres Training reicht, um die Faustregel zu schlagen.", all(c >= most(len(variants["A"]["runs"])) for c in counts.values()),
             "; ".join(f"{LABELS[sc]}: {c} von {len(variants['A']['runs'])} Läufen besser als die Faustregel"
                       for sc, c in counts.items()))
     if "F10" in variants and "W" in variants:
@@ -82,7 +93,7 @@ def check_hypotheses(summary: dict, variants: dict, curves: dict) -> list[dict]:
             waits = run_values(summary, sc, "D", variants["D"]["runs"], "mean_wait")
             vs_a = sum(w < a_mean[sc] for w in waits)
             vs_rule = beats(summary, sc, "D", variants["D"]["runs"], "faustregel")
-            ok &= vs_a >= 4 and vs_rule >= 4
+            ok &= vs_a >= most(len(waits)) and vs_rule >= most(len(waits))
             n = len(waits)
             parts.append(f"{LABELS[sc]}: {vs_a} von {n} Läufen besser als A (Mittel), {vs_rule} von {n} besser "
                          "als die Faustregel")
@@ -133,7 +144,7 @@ def plot_mean_wait(summary, variants, path, n_seeds: int = 50):
     axes[0].set_yticks(range(len(names)))
     axes[0].set_yticklabels([REFERENCES.get(n) or variants[n]["label"] for n in names], color=INK)
     axes[0].invert_yaxis()
-    fig.text(0.01, -0.02, "Quadrat: feste Vergleichssteuerung · Punkt: Mittel über 5 Trainingsläufe, "
+    fig.text(0.01, -0.02, f"Quadrat: feste Vergleichssteuerung · Punkt: Mittel über {runs_text(variants)} Trainingsläufe, "
              f"Linie: schlechtester bis bester Lauf · gestrichelt: Faustregel · {n_seeds} Test-Seeds je Szenario",
              color=MUTED, fontsize=8)
     fig.tight_layout()
@@ -141,7 +152,7 @@ def plot_mean_wait(summary, variants, path, n_seeds: int = 50):
     plt.close(fig)
 
 
-def plot_fairness_tradeoff(summary, variants, path, n_seeds: int = 50):
+def plot_fairness_tradeoff(summary, variants, path, n_seeds: int = 50, max_wait: int = 90):
     """Price of fairness (Rushhour Nord–Süd): mean wait vs. longest wait on the side road."""
     plt = _pyplot()
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6))
@@ -160,8 +171,8 @@ def plot_fairness_tradeoff(summary, variants, path, n_seeds: int = 50):
                     linestyle="none", label="Lauf 1 (Referenz)" if name == "L1" else info["label"])
         lo = min(summary[scenario][n]["mean_wait"] for n in summary[scenario])
         ax.set_xlim(lo - 0.6, summary[scenario]["tagesplan"]["mean_wait"] + 1.2)
-        ax.axhline(90, color=REFERENCE, linestyle=":", linewidth=1)
-        ax.annotate("Wartezeit-Schutz 90 s", (ax.get_xlim()[0], 90), xytext=(4, 3), textcoords="offset points",
+        ax.axhline(max_wait, color=REFERENCE, linestyle=":", linewidth=1)
+        ax.annotate(f"Wartezeit-Schutz {max_wait} s", (ax.get_xlim()[0], max_wait), xytext=(4, 3), textcoords="offset points",
                     color=MUTED, fontsize=8)
         ax.set_title(f"{LABELS[scenario]}: Preis der Fairness", color=INK)
         ax.set_xlabel("Mittlere Wartezeit (s)")
@@ -173,7 +184,7 @@ def plot_fairness_tradeoff(summary, variants, path, n_seeds: int = 50):
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=6, frameon=False,
                labelcolor=INK)
-    fig.text(0.01, -0.13, "Unten links ist besser. Varianten: Mittel über 5 Trainingsläufe. Graue Quadrate: feste "
+    fig.text(0.01, -0.13, f"Unten links ist besser. Varianten: Mittel über {runs_text(variants)} Trainingsläufe. Graue Quadrate: feste "
              f"Vergleichssteuerungen. {n_seeds} Test-Seeds. Zahlen: summary.md.", color=MUTED, fontsize=8)
     fig.tight_layout()
     fig.savefig(path, dpi=150, bbox_inches="tight")
@@ -210,7 +221,7 @@ def plot_curves(curves, variants, path, baseline_wait: float | None = None):
             ax.spines[s].set_visible(False)
         ax.legend(frameon=False, labelcolor=INK)
     axes[0].set_ylabel("Greedy-Wartezeit Rushhour N–S (s)")
-    fig.text(0.01, -0.03, "Linie: Mittel über 5 Läufe, Fläche: schlechtester bis bester Lauf; Validierungs-Seeds "
+    fig.text(0.01, -0.03, f"Linie: Mittel über {runs_text(variants)} Läufe, Fläche: schlechtester bis bester Lauf; Validierungs-Seeds "
              "1000–1002. Werte über 30 s abgeschnitten (untrainiert ca. 59 s).", color=MUTED, fontsize=8)
     fig.tight_layout()
     fig.savefig(path, dpi=150, bbox_inches="tight")
@@ -220,7 +231,7 @@ def plot_curves(curves, variants, path, baseline_wait: float | None = None):
 def markdown(summary: dict, variants: dict, hypotheses: list[dict], seeds) -> str:
     lines = ["# Experiment 2 – Ergebnistabellen", "",
              f"Test-Seeds {seeds[0]}–{seeds[-1]} ({len(seeds)} Seeds), Baseline Tagesplan. Varianten: Mittel über "
-             "ihre 5 Trainingsläufe, in Klammern schlechtester bis bester Lauf. Verbesserung gegen den Tagesplan, "
+             f"ihre {runs_text(variants)} Trainingsläufe, in Klammern schlechtester bis bester Lauf. Verbesserung gegen den Tagesplan, "
              "je Seed gepaart und dann über Seeds und Läufe gemittelt. Längste Wartezeit Nebenstrasse: Maximum "
              f"über die {len(seeds)} Seeds, gemittelt über die Läufe. Versuchsplan: "
              "[exp2-versuchsplan.md](../experiments/exp2-versuchsplan.md).", "",
@@ -260,6 +271,6 @@ def write_report(summary, variants, curves, seeds, folder: Path, max_wait: int =
     (folder / "hypothesen.json").write_text(json.dumps(hypotheses, indent=2, ensure_ascii=False), encoding="utf-8")
     (folder / "summary.md").write_text(markdown(summary, variants, hypotheses, seeds), encoding="utf-8")
     plot_mean_wait(summary, variants, folder / "wartezeit_varianten.png", len(seeds))
-    plot_fairness_tradeoff(summary, variants, folder / "preis_der_fairness.png", len(seeds))
+    plot_fairness_tradeoff(summary, variants, folder / "preis_der_fairness.png", len(seeds), max_wait)
     plot_curves(curves, variants, folder / "lernkurven_exp2.png", baseline_wait)
     return hypotheses

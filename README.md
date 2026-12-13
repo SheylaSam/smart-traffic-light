@@ -74,7 +74,7 @@ Ein zweites, vor dem Rechnen festgelegtes Experiment prüft die drei offenen Fra
 | D | Deep Q-Network (numpy, Experience Replay, Target-Netz) auf dem ungerundeten Zustand, 300 Episoden |
 
 ```bash
-python -m pip install -e ".[analysis]"   # numpy kommt mit matplotlib
+python -m pip install -e ".[analysis,exp2]"   # exp2 bringt numpy für Variante D
 smart-traffic-exp2 train                 # alle Varianten, je 5 Läufe -> models_exp2/<Variante>/run<SEED>/
 smart-traffic-exp2 evaluate              # Test-Seeds 2000–2049 -> outputs/exp2/, docs/results_exp2/
 ```
