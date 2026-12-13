@@ -12,7 +12,7 @@ Eine Kreuzung mit vier Zufahrten, zunächst ausschliesslich Geradeausverkehr. Di
 
 Das Repository enthält eine diskrete Warteschlangensimulation mit individueller Wartezeitmessung, Szenarien als JSON, eine Gym-artige Umgebung (`reset`/`step`), einen tabellarischen Q-Learning-Agenten mit Training und Lernkurve, drei Vergleichssteuerungen (Tagesplan, bester fester Plan je Szenario, verkehrsabhängige Faustregel), eine Auswertung über viele Seeds mit Grafiken, eine interaktive Browseransicht und vier Präsentations-Widgets (Replays der festen gegen die lernende Ampel, siehe [Präsentations-Widgets](#präsentations-widgets)). Alle Zahlen lassen sich mit einem Befehl aus Seeds neu erzeugen; die Ergebnisse und die Prüfung gegen die Erfolgskriterien stehen in [docs/results/README.md](docs/results/README.md).
 
-Noch offen sind der lokale Server mit frisch berechneten Läufen (Issue #17) und die Hazu-Präsentation selbst (siehe [docs/roadmap.md](docs/roadmap.md)). Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung.
+Die Präsentation ist eine eigenständige HTML-Seite mit 3D-Ansichten: [docs/praesentation/](docs/praesentation/README.md). Noch offen ist der lokale Server mit frisch berechneten Läufen (Issue #17, siehe [docs/roadmap.md](docs/roadmap.md)). Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung.
 
 ## Schnellstart
 
@@ -83,9 +83,9 @@ Lauf 1 (`models/`, `docs/results/`, `docs/widget/`) bleibt unverändert und wird
 
 ## Präsentations-Widgets
 
-Für die Hazu-Präsentation gibt es pro Kapitel ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft als Datei ohne Server direkt im Browser; ohne Internet fällt nur die Schrift Lato (sonst von Google Fonts) auf Helvetica Neue oder Arial zurück. Was die Kapitel zeigen, welcher Seed warum gewählt wurde und wie die Widgets in Hazu eingebettet werden, steht in [docs/widget/README.md](docs/widget/README.md).
+Pro Kapitel gibt es ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft als Datei ohne Server direkt im Browser; ohne Internet fällt nur die Schrift Lato (sonst von Google Fonts) auf Helvetica Neue oder Arial zurück. Was die Kapitel zeigen und welcher Seed warum gewählt wurde, steht in [docs/widget/README.md](docs/widget/README.md). Die [Präsentation](docs/praesentation/README.md) zeigt dieselben aufgezeichneten Läufe als 3D-Duell; die Widgets bleiben die flache Ansicht mit allen Details.
 
-**Q·CORE** ([`docs/widget/q-core.html`](docs/widget/q-core.html)) ist eine interaktive Live-Ansicht des Modells für die Präsentation: Im Modus „Fahren“ entscheidet die trainierte Q-Tabelle live, und man sieht, was sie „denkt“. Im Modus „Training“ lernt die Ampel im Browser mit Belohnung, ε-greedy und Q-Update, mit Zeitlupe, Turbo und Lernkurve. Dazu gibt es eine geführte Demo in sechs Szenen. Datei herunterladen und im Browser öffnen, sie läuft ohne Server und ohne Internet. Details in [docs/widget/README.md](docs/widget/README.md#qcore-das-modell-live-erleben).
+**Q·CORE** ([`docs/widget/q-core.html`](docs/widget/q-core.html)) ist eine interaktive Live-Ansicht des Modells zum Selberausprobieren (keine Folie der Präsentation): Im Modus „Fahren“ entscheidet die trainierte Q-Tabelle live, und man sieht, was sie „denkt“. Im Modus „Training“ lernt die Ampel im Browser mit Belohnung, ε-greedy und Q-Update, mit Zeitlupe, Turbo und Lernkurve. Dazu gibt es eine geführte Demo in sechs Szenen. Datei herunterladen und im Browser öffnen, sie läuft ohne Server und ohne Internet. Details in [docs/widget/README.md](docs/widget/README.md#qcore-das-modell-live-erleben).
 
 ## Struktur
 

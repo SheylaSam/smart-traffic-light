@@ -242,7 +242,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Sekunden je Replay, höchstens die Episodendauer (Standard: %(default)s)")
 
     widget = add("build-widget", cmd_build_widget,
-                 "Aus den Kapitel-Replays eigenständige HTML-Widgets für Hazu bauen")
+                 "Aus den Kapitel-Replays eigenständige HTML-Widgets bauen")
     widget.add_argument("--replays", default="outputs/replays",
                         help="Ordner mit kapitel-1.json bis kapitel-4.json von `export-replays` "
                              "(Standard: %(default)s)")

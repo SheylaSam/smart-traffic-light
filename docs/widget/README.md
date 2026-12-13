@@ -22,7 +22,7 @@ Jedes Widget spielt die ersten 15 simulierten Minuten (900 s) des gewählten Lau
 
 ## Offline und als Rückfallebene
 
-Jede Datei enthält Player und Replay-Daten und braucht keinen Server. Ein Doppelklick genügt: Sie läuft als Datei ohne Server. Die einzige externe Ressource ist die Schrift Lato von Google Fonts; ohne Internet fällt nur die Schrift auf Helvetica Neue oder Arial zurück. Die vier Dateien sind als Rückfallebene für den Präsentationstag gedacht, falls Hazu oder das Netz ausfällt; mit gesperrtem Netz oder am Beamer wurde das noch nicht erprobt.
+Jede Datei enthält Player und Replay-Daten und braucht keinen Server. Ein Doppelklick genügt: Sie läuft als Datei ohne Server. Die einzige externe Ressource ist die Schrift Lato von Google Fonts; ohne Internet fällt nur die Schrift auf Helvetica Neue oder Arial zurück. Die vier Dateien sind auch eine Rückfallebene, falls die 3D-Präsentation auf einem Rechner nicht läuft; am Beamer wurde das noch nicht erprobt.
 
 ## Welcher Seed wird gezeigt und warum
 
@@ -51,28 +51,11 @@ smart-traffic export-replays                    # outputs/replays/kapitel-1.json
 smart-traffic build-widget                      # docs/widget/kapitel-1.html … kapitel-4.html
 ```
 
-`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB (Hazu-Grenze für Widget-Daten); `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
+`bash scripts/reproduce.sh` führt diese Schritte nach `tune` und `train` aus. Wurden die Modelle nach `evaluate` neu eingestellt oder trainiert, bricht `export-replays` ab, weil die Duell-Episoden nicht mehr so enden wie in `rows.json`; dann zuerst `evaluate` erneut ausführen. Gleiche Modelle und Seeds ergeben byte-identische Dateien (auf demselben Rechner zweimal gebaut und verglichen). Jede Datei ist zwischen 125 und 245 kB gross und bleibt damit unter 1 MB (die Grenze stammt aus dem früheren Plan, die Widgets in Hazu einzubetten); `build-widget` bricht sonst mit einer Meldung ab, dann hilft `export-replays --seconds` mit kürzeren Replays. Der Player selbst liegt in [`src/smart_traffic/replay/player.html`](../../src/smart_traffic/replay/player.html).
 
-## Einbettung in Hazu
+## Verwendung in der Präsentation
 
-Hinweis zum Vorgehen; das Hochladen selbst gehört zum nächsten Arbeitspaket (Hazu-Präsentation).
-
-- **Upload:** Pro Kapitel-Item wird die zugehörige Datei als `index.html` hochgeladen (Kapitel 1 → `kapitel-1.html` usw.).
-- **Einbettung:** In die Beschreibung des Items kommt ein Datei-Link mit diesen Attributen; `<url>` ist die Adresse des Uploads:
-
-  ```html
-  <a class="fr-file" data-artifact-expand="true" data-artifact-auto="true" href="<url>" target="_blank">index.html</a>
-  ```
-
-- **In der Präsentation:** Auf der Folie kann das Widget die ganze Bühne füllen. Dafür bekommt der Link, der das Widget auf der Folie trägt (das Bühnenelement am Anfang der Folienbeschreibung), zusätzlich `data-bleed="contain"`. Die Inline-Einbettung in Listen- oder Leseansicht bleibt ohne dieses Attribut. Die Widgets sind für 16:9 ausgelegt (z. B. 1280 × 720 px).
-
-  ```html
-  <a class="fr-file" data-artifact-expand="true" data-artifact-auto="true" data-bleed="contain" href="<url>" target="_blank">index.html</a>
-  ```
-
-  Die genaue Platzierung ist beim Bau der Präsentation anhand der Hazu-Anleitung zu Präsentationsfolien zu bestätigen.
-- **Inline** (im Item selbst) hat das Widget etwa 750 × 422 px. Das Layout ist auf diese Grösse, auf die 16:9-Bühne und auf das Hochformat (ab 390 px Breite) ausgelegt.
-- **Vollbild:** Hazu kann das Widget auch im Vollbild öffnen.
+Die Präsentation ist die HTML-Seite in [`docs/praesentation/`](../praesentation/README.md). Sie zeigt dieselben aufgezeichneten Läufe als 3D-Duell und liest die Replay-Daten aus den vier Dateien hier (`scripts/build_praesentation.py`). Die Widgets selbst sind die flache Ansicht mit allen Details. Sie sind für 16:9 ausgelegt (z. B. 1280 × 720 px) und passen sich bis ins Hochformat ab 390 px Breite an.
 
 ## Grenzen
 

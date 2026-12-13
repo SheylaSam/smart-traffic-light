@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 PLACEHOLDER = "__REPLAY_DATA__"
-MAX_DATA_BYTES = 1_000_000  # Hazu widgets carry at most 1 MB of data
+MAX_DATA_BYTES = 1_000_000  # keeps each widget small; the limit comes from the earlier plan to embed them in Hazu
 
 # `<`, `>` and `&` could end the <script> element or open a comment in it; U+2028/U+2029 break JavaScript string
 # literals in older engines. JSON allows all of them as \u escapes, so the data stays the same.
