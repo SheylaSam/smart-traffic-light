@@ -1,0 +1,13 @@
+{
+  "variant": "F10",
+  "label": "F10 · Fairness λ=10",
+  "kind": "tabular",
+  "episodes": 2000,
+  "runs": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ]
+}

@@ -62,6 +62,25 @@ smart-traffic train --episode-seconds 120 --max-seeds 2 --episodes 20 --checkpoi
 smart-traffic evaluate --episode-seconds 120 --max-seeds 2 --models outputs/probe --out outputs/probe/evaluation
 ```
 
+## Experiment 2 (Varianten neben Lauf 1)
+
+Ein zweites, vor dem Rechnen festgelegtes Experiment prüft die drei offenen Fragen aus Lauf 1: Konvergenz, Abstand zur Faustregel und Fairness gegenüber der Nebenstrasse. Versuchsplan: [docs/experiments/exp2-versuchsplan.md](docs/experiments/exp2-versuchsplan.md), Ergebnisse: [docs/results_exp2/README.md](docs/results_exp2/README.md).
+
+| Variante | Änderung gegenüber Lauf 1 |
+|---|---|
+| A | 2000 statt 500 Trainingsepisoden |
+| W | wie A, Zustand zusätzlich mit längster Wartezeit der roten Achse (4 Klassen) |
+| F2, F10 | wie W, Belohnung zusätzlich −λ je Fahrzeug und Sekunde über 45 s Wartezeit (λ = 2 bzw. 10) |
+| D | Deep Q-Network (numpy, Experience Replay, Target-Netz) auf dem ungerundeten Zustand, 300 Episoden |
+
+```bash
+python -m pip install -e ".[analysis,exp2]"   # exp2 bringt numpy für Variante D
+smart-traffic-exp2 train                 # alle Varianten, je 5 Läufe -> models_exp2/<Variante>/run<SEED>/
+smart-traffic-exp2 evaluate              # Test-Seeds 2000–2049 -> outputs/exp2/, docs/results_exp2/
+```
+
+Lauf 1 (`models/`, `docs/results/`, `docs/widget/`) bleibt unverändert und wird von Experiment 2 nur gelesen. Die Erweiterungen im Kern (`Observation.oldest_wait`, optionale `encoder`/`shaping` im Training) haben Standardwerte, mit denen `smart-traffic train` byte-identische Q-Tabellen und Lernkurven wie Lauf 1 erzeugt.
+
 ## Präsentations-Widgets
 
 Für die Hazu-Präsentation gibt es pro Kapitel ein eigenständiges Widget: Die feste Ampel (Tagesplan) und die lernende Ampel fahren nebeneinander mit denselben Autos, dazu Tempo, Zeitregler und Details. Jede Datei in [docs/widget/](docs/widget/) läuft als Datei ohne Server direkt im Browser; ohne Internet fällt nur die Schrift Lato (sonst von Google Fonts) auf Helvetica Neue oder Arial zurück. Was die Kapitel zeigen, welcher Seed warum gewählt wurde und wie die Widgets in Hazu eingebettet werden, steht in [docs/widget/README.md](docs/widget/README.md).

@@ -12,10 +12,12 @@ dependencies = []
 
 [project.optional-dependencies]
 analysis = ["matplotlib>=3.8"]
+exp2 = ["numpy>=1.26"]
 
 [project.scripts]
 smart-traffic = "smart_traffic.cli:main"
 smart-traffic-ui = "smart_traffic.visualization.server:main"
+smart-traffic-exp2 = "smart_traffic.experiments.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
