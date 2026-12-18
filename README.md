@@ -1,6 +1,8 @@
 # Smart Traffic Light
 
-Adaptive Ampelsteuerung mit tabellarischem Q-Learning. Semesterprojekt im Modul Reinforcement Learning.
+Adaptive Ampelsteuerung mit tabellarischem Q-Learning. Semesterprojekt im Modul Reinforcement Learning, FHNW, HS 2026.
+
+Team: Sheyla Sampietro und Andrea Petretta (Gruppe 4).
 
 ## Forschungsfrage
 
@@ -8,7 +10,7 @@ Kann eine lernende Ampel die durchschnittliche Wartezeit gegenüber einer sinnvo
 
 ## Umfang und aktueller Stand
 
-Eine Kreuzung mit vier Zufahrten, zunächst ausschliesslich Geradeausverkehr. Die beiden gegenüberliegenden Zufahrten werden jeweils gemeinsam freigegeben. Mindestgrün (5 s), Räumung (3 s), Maximalgrün (60 s), Wartezeit-Schutz (90 s) und Anfahrverlust (2 s) sind feste Regeln, die nicht gelernt werden und für jede Steuerung gelten.
+Eine Kreuzung mit vier Zufahrten, ausschliesslich Geradeausverkehr. Die beiden gegenüberliegenden Zufahrten werden jeweils gemeinsam freigegeben. Mindestgrün (5 s), Räumung (3 s), Maximalgrün (60 s), Wartezeit-Schutz (90 s) und Anfahrverlust (2 s) sind feste Regeln, die nicht gelernt werden und für jede Steuerung gelten.
 
 Das Repository enthält eine diskrete Warteschlangensimulation mit individueller Wartezeitmessung, Szenarien als JSON, eine Gym-artige Umgebung (`reset`/`step`), einen tabellarischen Q-Learning-Agenten mit Training und Lernkurve, drei Vergleichssteuerungen (Tagesplan, bester fester Plan je Szenario, verkehrsabhängige Faustregel), eine Auswertung über viele Seeds mit Grafiken, eine interaktive Browseransicht und vier Präsentations-Widgets (Replays der festen gegen die lernende Ampel, siehe [Präsentations-Widgets](#präsentations-widgets)). Alle Zahlen lassen sich mit einem Befehl aus Seeds neu erzeugen; die Ergebnisse und die Prüfung gegen die Erfolgskriterien stehen in [docs/results/README.md](docs/results/README.md).
 
@@ -93,15 +95,17 @@ Zusätzlich zur Präsentation gibt es pro Kapitel ein eigenständiges Widget: Di
 src/smart_traffic/
   simulation/       # Kreuzung, Szenario-Lader, Umgebung (reset/step) und feste Regeln
   scenarios/        # Szenarien als JSON (Paketdaten: normal, rushhour_ns, rushhour_ow)
-  agents/           # Feste Steuerung, Faustregel, Zustandskodierung, Q-Learning
+  agents/           # Feste Steuerung, Faustregel, Zustandskodierung, Q-Learning, DQN (Experiment 2)
   training/         # Trainingsschleife mit Zwischenständen und Lernkurve
   evaluation/       # Rastersuche, Testläufe, Kennzahlen, Grafiken
   visualization/    # Lokaler HTTP-Server und Browseransicht
   replay/           # Replay-Aufzeichnung, Kapitel-Export und Widget-Bau (Player-Vorlage player.html)
+  experiments/      # Experiment 2: Varianten, Training, Auswertung (Befehl smart-traffic-exp2)
   cli.py            # Befehle simulate, tune, train, evaluate, export-replays, build-widget
 models/             # Pläne, Q-Tabellen und Lernkurven des Gesamtlaufs (versioniert)
 models_exp2/        # Q-Tabellen und Lernkurven der Varianten aus Experiment 2
 docs/praesentation/ # Präsentation (index.html) mit 3D-Duell und Anleitung, Text Grenzen & Ethik für den Bericht
+docs/experiments/   # Versuchsplan von Experiment 2
 docs/results/       # Ergebnisse: README mit Prüfung der Erfolgskriterien, summary.md, Grafiken
 docs/results_exp2/  # Ergebnisse von Experiment 2
 docs/widget/        # Die vier Kapitel-Widgets (kapitel-1.html bis kapitel-4.html) und ihre Anleitung
@@ -111,11 +115,6 @@ docs/               # Modellannahmen, Roadmap und Spec
 outputs/            # Lokale Rohergebnisse, nicht versioniert
 ```
 
-## Zusammenarbeit
-
-- Kleine Änderungen auf eigenen Branches, z. B. `feat/szenarien`.
-- Änderungen über Pull Requests besprechen.
-- Gemeinsame Schnittstellen und Annahmen zuerst in `docs/` festhalten.
-- Keine Zugangsdaten, virtuellen Umgebungen oder grossen Ergebnisdateien committen.
+## Dokumentation
 
 Die Arbeitspakete stehen in [docs/roadmap.md](docs/roadmap.md), die Modellannahmen in [docs/design.md](docs/design.md) und das Gesamtkonzept in der [Spec](docs/spec.md).
