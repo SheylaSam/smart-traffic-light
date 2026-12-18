@@ -77,7 +77,11 @@ Auf den Live-Folien gehen die Tasten nach einem Klick ins Widget an das Widget (
 
 Mit `#5` am Ende der Adresse startet die Seite direkt auf Folie 5.
 
-## Video aufnehmen
+## Video
+
+Das abgegebene Video ist eine Aufnahme dieser Seite mit Sprechtext, alle 13 Folien in gut 7 Minuten. Die Videodatei liegt wegen ihrer Grösse nicht im Repo.
+
+So nehmt ihr die Präsentation selbst neu auf:
 
 1. `index.html` in Chrome öffnen, mit **F** ins Vollbild.
 2. Aufnahme starten: auf dem Mac **Cmd + Shift + 5** → «Gesamten Bildschirm aufnehmen», unter «Optionen» das Mikrofon wählen. Alternativ das Teams-Meeting mit sich selbst aufnehmen oder OBS.

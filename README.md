@@ -12,7 +12,7 @@ Eine Kreuzung mit vier Zufahrten, zunächst ausschliesslich Geradeausverkehr. Di
 
 Das Repository enthält eine diskrete Warteschlangensimulation mit individueller Wartezeitmessung, Szenarien als JSON, eine Gym-artige Umgebung (`reset`/`step`), einen tabellarischen Q-Learning-Agenten mit Training und Lernkurve, drei Vergleichssteuerungen (Tagesplan, bester fester Plan je Szenario, verkehrsabhängige Faustregel), eine Auswertung über viele Seeds mit Grafiken, eine interaktive Browseransicht und vier Präsentations-Widgets (Replays der festen gegen die lernende Ampel, siehe [Präsentations-Widgets](#präsentations-widgets)). Alle Zahlen lassen sich mit einem Befehl aus Seeds neu erzeugen; die Ergebnisse und die Prüfung gegen die Erfolgskriterien stehen in [docs/results/README.md](docs/results/README.md).
 
-**Alles auf einen Blick:** Die Präsentation [`docs/praesentation/index.html`](docs/praesentation/index.html) ist eine eigenständige HTML-Seite. Datei herunterladen oder das Repo klonen und per Doppelklick öffnen: Dort sieht man Problem, Methode, alle vier Kapitel als 3D-Duell, die Entscheidung der Ampel und die Ergebnisse an einem Ort, ohne etwas zu installieren ([Anleitung](docs/praesentation/README.md)). Offen ist nur noch die Videoaufnahme; was bewusst weggelassen wurde, steht in [docs/roadmap.md](docs/roadmap.md). Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung.
+**Alles auf einen Blick:** Die Präsentation [`docs/praesentation/index.html`](docs/praesentation/index.html) ist eine eigenständige HTML-Seite. Datei herunterladen oder das Repo klonen und per Doppelklick öffnen: Dort sieht man Problem, Methode, alle vier Kapitel als 3D-Duell, die Entscheidung der Ampel und die Ergebnisse an einem Ort, ohne etwas zu installieren ([Anleitung](docs/praesentation/README.md)). Die Präsentation gibt es auch als Video mit Sprechtext (gut 7 Minuten, nicht im Repo); was bewusst weggelassen wurde, steht in [docs/roadmap.md](docs/roadmap.md). Die Simulation ist ein vereinfachtes Lernmodell, keine validierte Verkehrsplanung.
 
 ## Schnellstart
 
@@ -101,10 +101,12 @@ src/smart_traffic/
   cli.py            # Befehle simulate, tune, train, evaluate, export-replays, build-widget
 configs/            # Hinweise zu den Szenarien
 models/             # Pläne, Q-Tabellen und Lernkurven des Gesamtlaufs (versioniert)
+models_exp2/        # Q-Tabellen und Lernkurven der Varianten aus Experiment 2
+docs/praesentation/ # Präsentation (index.html) mit 3D-Duell, Sprechtexten und Anleitung
 docs/results/       # Ergebnisse: README mit Prüfung der Erfolgskriterien, summary.md, Grafiken
+docs/results_exp2/  # Ergebnisse von Experiment 2
 docs/widget/        # Die vier Kapitel-Widgets (kapitel-1.html bis kapitel-4.html) und ihre Anleitung
-scripts/            # reproduce.sh: tune, train, evaluate, export-replays und build-widget nacheinander
-notebooks/          # Explorative Analysen; Kernlogik bleibt in src/
+scripts/            # reproduce.sh (tune, train, evaluate, export-replays, build-widget) und Bau-Skripte der Präsentation und von Q·CORE
 tests/              # Tests für Regeln, Umgebung, Lernalgorithmus, Auswertung und CLI
 docs/               # Modellannahmen, Roadmap, Spec und Umsetzungsplan
 outputs/            # Lokale Rohergebnisse, nicht versioniert
@@ -117,4 +119,4 @@ outputs/            # Lokale Rohergebnisse, nicht versioniert
 - Gemeinsame Schnittstellen und Annahmen zuerst in `docs/` festhalten.
 - Keine Zugangsdaten, virtuellen Umgebungen oder grossen Ergebnisdateien committen.
 
-Die nächsten Arbeitspakete stehen in [docs/roadmap.md](docs/roadmap.md), die Modellannahmen in [docs/design.md](docs/design.md) und das Gesamtkonzept in der [Spec](docs/superpowers/specs/2026-10-31-lernende-ampel-design.md).
+Die Arbeitspakete stehen in [docs/roadmap.md](docs/roadmap.md), die Modellannahmen in [docs/design.md](docs/design.md) und das Gesamtkonzept in der [Spec](docs/superpowers/specs/2026-10-31-lernende-ampel-design.md).
