@@ -78,7 +78,7 @@ Mit `#5` am Ende der Adresse startet die Seite direkt auf Folie 5.
 
 ## Video
 
-Das Video zeigt alle 13 Folien in gut 7 Minuten. Die Videodatei liegt wegen ihrer Grösse nicht im Repo.
+[Das Video auf YouTube](https://youtu.be/AlJahsNtCC8) zeigt alle 13 Folien in gut 7 Minuten. Die Videodatei liegt wegen ihrer Grösse nicht im Repo.
 
 ## Quellen der Zahlen
 

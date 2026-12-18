@@ -16,7 +16,7 @@
 - [x] Widget: zwei Simulationen mit identischen Ankünften nebeneinander abspielen (Spec 6.8), `smart-traffic build-widget`, vier Kapitel-Widgets in [docs/widget/](widget/README.md)
 - [x] Präsentation mit den vier Kapiteln (Spec 4): eigene HTML-Seite mit 3D-Ansichten, [docs/praesentation/](praesentation/README.md)
 - [x] Grenzen, Ethik und Fazit für die Präsentation und den Bericht ausarbeiten ([Text für den Bericht](praesentation/grenzen-ethik.md))
-- [x] Präsentation als Video aufnehmen ([Anleitung](praesentation/README.md))
+- [x] Präsentation als Video aufnehmen ([Video auf YouTube](https://youtu.be/AlJahsNtCC8))
 - [x] Experiment 2: Varianten A, W, F2, F10, D nach [Versuchsplan](experiments/exp2-versuchsplan.md), Ergebnisse in [results_exp2](results_exp2/README.md)
 
 Alle Arbeitspakete sind erledigt.
