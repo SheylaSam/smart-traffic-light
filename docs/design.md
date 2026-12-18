@@ -13,6 +13,15 @@
 - **Wartezeit-Schutz:** Wartet auf der roten Achse ein Fahrzeug seit 90 s, erzwingt die Umgebung den Wechsel, sobald das Mindestgrün erfüllt ist. Wartet das so lange auf der grünen Achse, wird ein Wechselwunsch ignoriert. Haben beide Achsen solche Fahrzeuge, hat die Achse mit der längsten Wartezeit Vorrang. Eingriffe gegen den Wunsch der Steuerung werden gezählt (`guard_interventions`): Jeder erzwungene Wechsel zählt einmal; ein abgelehnter Wechselwunsch zählt höchstens einmal je Grünphase, auch wenn die Steuerung ihn Sekunde für Sekunde wiederholt. So hängt die Zahl nicht davon ab, wie oft eine Steuerung nachfragt. Die Zählung ändert nichts daran, welche Wechsel stattfinden.
 - Diese festen Regeln gelten für jede Steuerung, auch für den Agenten, und werden nicht gelernt. Die Werte stehen in `SimulationConfig`.
 - Szenarien (`normal`, `rushhour_ns`, `rushhour_ow`) legen die Ankunftswahrscheinlichkeit je Zufahrt fest, optional abschnittsweise über die Zeit; sie liegen als JSON in `src/smart_traffic/scenarios/`. Eine Episode dauert 3600 simulierte Sekunden, die Umgebung hat die Schnittstelle `reset(seed)` / `step(action)`.
+
+  Jede Szenario-Datei beschreibt `name`, `label`, `duration` (Sekunden) und `phases`: eine Liste von Abschnitten mit `until` (Sekunde, exklusiv) und `rates` (Ankunftswahrscheinlichkeit pro Sekunde für Nord, Süd, Ost, West). Geladen werden sie mit `load_scenarios()`.
+
+  | Szenario | Nord/Süd | Ost/West | Zweck |
+  |---|---|---|---|
+  | `normal` | 0.13 | 0.13 | gleichmässiger Verkehr |
+  | `rushhour_ns` | 0.33 | 0.09 | Morgenspitze auf der Nord–Süd-Achse |
+  | `rushhour_ow` | 0.09 | 0.33 | Abendspitze auf der Ost–West-Achse |
+
 - Reward: negative Anzahl der nach dem Schritt wartenden Fahrzeuge. Über alle Schritte ergibt das die negative kumulierte Wartezeit in Fahrzeugsekunden.
 - Am Horizont noch wartende Fahrzeuge bleiben in der Auswertung sichtbar; ihre bisherige Wartezeit zählt mit.
 
@@ -28,14 +37,14 @@ Training: tabellarisches Q-Learning mit α = 0.1, γ = 0.98, ε linear von 1.0 a
 2. Feste Grünzeiten auf Validierungsszenarien abstimmen: Rastersuche von Mindest- bis Maximalgrün, einmal als Tagesplan (Szenarien nach Tagesstunden gewichtet: 0.75 / 0.125 / 0.125) und einmal als bester Plan je Szenario.
 3. Alle Steuerungen auf identischen Testankünften vergleichen: Tagesplan, bester Plan je Szenario, Faustregel (wechseln, wenn die eigene Seite leer ist und drüben jemand wartet) und der gelernte Agent.
 4. Mehrere Trainingsläufe (Seeds 1–5) und Test-Seeds verwenden und Streuung berichten.
-5. Gleichmässigen Verkehr und die asymmetrische Rushhour (Nord–Süd und Ost–West) untersuchen. Ein Richtungswechsel ist noch nicht umgesetzt.
+5. Gleichmässigen Verkehr und die asymmetrische Rushhour (Nord–Süd und Ost–West) untersuchen. Ein Szenario mit Richtungswechsel innerhalb einer Episode wurde bewusst nicht umgesetzt (siehe [roadmap.md](roadmap.md#bewusst-nicht-umgesetzt)).
 6. Mittlere Wartezeit pro angekommenem Fahrzeug, Verbesserung und Gewinnquote gegenüber dem Tagesplan (je Seed gepaart), mittlere und längste Wartezeit je Richtung (Nord/Süd = Zufahrten Nord und Süd, Ost/West = Ost und West) und Eingriffe des Wartezeit-Schutzes berichten. Individuelle Wartezeiten werden pro Fahrzeug hochgezählt; noch wartende Fahrzeuge zählen mit. Die mittlere Wartezeit einer Richtung ist, wie die Gesamtkennzahl, die Summe der Wartezeiten aller auf dieser Achse angekommenen Fahrzeuge geteilt durch ihre Anzahl; die längste Wartezeit einer Richtung ist das Maximum über beide Zufahrten der Achse.
 
 Die Befehle dazu stehen im [README](../README.md#training-und-auswertung), die Ergebnisse in [results/README.md](results/README.md).
 
 ## Entscheidungen und offene Punkte
 
-Die frühere Liste offener Entscheidungen (Klassen, Maximalgrün, Wartezeit-Begrenzung, Trainingsumfang, Fairness-Kriterium) ist durch das Gesamtkonzept ersetzt: siehe die [Spec](spec.md), insbesondere Abschnitt 6 (technisches Design) und Abschnitt 8 (Erfolgskriterien). Offen sind Replay-Export, Widget und Präsentation (siehe [roadmap.md](roadmap.md)).
+Die frühere Liste offener Entscheidungen (Klassen, Maximalgrün, Wartezeit-Begrenzung, Trainingsumfang, Fairness-Kriterium) ist durch das Gesamtkonzept ersetzt: siehe die [Spec](spec.md), insbesondere Abschnitt 6 (technisches Design) und Abschnitt 8 (Erfolgskriterien). Alle Arbeitspakete sind erledigt (siehe [roadmap.md](roadmap.md)).
 
 ## Browseransicht und Messkonvention
 

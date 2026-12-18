@@ -2,6 +2,8 @@
 
 Stand: 31.10.2026 · Autorin: Sheyla (mit Claude) · Projektpartner: Andrea (`don69andrea`)
 
+> Dies ist das Konzept vom 31.10.2026, vor der Umsetzung. Einzelne Pfade und Namen haben sich beim Bauen geändert (z. B. liegen die Szenarien in `src/smart_traffic/scenarios/`); die aktuelle Struktur steht im [README](../README.md#struktur), was bewusst weggelassen wurde in der [Roadmap](roadmap.md#bewusst-nicht-umgesetzt).
+
 Dieses Dokument beschreibt, was bis zur Präsentation im Dezember gebaut wird und warum. Es ergänzt [docs/design.md](design.md) (Modellannahmen der ersten Simulationsversion) und ersetzt dort die Liste „Offene Entscheidungen“. Entscheidungen sind mit ihrer Herkunft markiert: **[Sheyla]** wurde mit Sheyla abgesprochen, **[Claude]** ist eine Annahme von Claude, die Sheyla beim Lesen prüfen kann.
 
 ## 1. Zweck
