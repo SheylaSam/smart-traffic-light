@@ -99,7 +99,6 @@ src/smart_traffic/
   visualization/    # Lokaler HTTP-Server und Browseransicht
   replay/           # Replay-Aufzeichnung, Kapitel-Export und Widget-Bau (Player-Vorlage player.html)
   cli.py            # Befehle simulate, tune, train, evaluate, export-replays, build-widget
-configs/            # Hinweise zu den Szenarien
 models/             # Pläne, Q-Tabellen und Lernkurven des Gesamtlaufs (versioniert)
 models_exp2/        # Q-Tabellen und Lernkurven der Varianten aus Experiment 2
 docs/praesentation/ # Präsentation (index.html) mit 3D-Duell und Anleitung, Text Grenzen & Ethik für den Bericht
