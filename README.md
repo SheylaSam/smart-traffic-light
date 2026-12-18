@@ -1,4 +1,4 @@
-# Smart Traffic Light 🚦
+# Smart Traffic Light
 
 Adaptive Ampelsteuerung mit tabellarischem Q-Learning. Semesterprojekt im Modul Reinforcement Learning.
 
@@ -108,15 +108,15 @@ docs/results_exp2/  # Ergebnisse von Experiment 2
 docs/widget/        # Die vier Kapitel-Widgets (kapitel-1.html bis kapitel-4.html) und ihre Anleitung
 scripts/            # reproduce.sh (tune, train, evaluate, export-replays, build-widget) und Bau-Skripte der Präsentation und von Q·CORE
 tests/              # Tests für Regeln, Umgebung, Lernalgorithmus, Auswertung und CLI
-docs/               # Modellannahmen, Roadmap, Spec und Umsetzungsplan
+docs/               # Modellannahmen, Roadmap und Spec
 outputs/            # Lokale Rohergebnisse, nicht versioniert
 ```
 
 ## Zusammenarbeit
 
-- Kleine Änderungen auf eigenen Branches, z. B. `codex/traffic-scenarios`.
+- Kleine Änderungen auf eigenen Branches, z. B. `feat/szenarien`.
 - Änderungen über Pull Requests besprechen.
 - Gemeinsame Schnittstellen und Annahmen zuerst in `docs/` festhalten.
 - Keine Zugangsdaten, virtuellen Umgebungen oder grossen Ergebnisdateien committen.
 
-Die Arbeitspakete stehen in [docs/roadmap.md](docs/roadmap.md), die Modellannahmen in [docs/design.md](docs/design.md) und das Gesamtkonzept in der [Spec](docs/superpowers/specs/2026-10-31-lernende-ampel-design.md).
+Die Arbeitspakete stehen in [docs/roadmap.md](docs/roadmap.md), die Modellannahmen in [docs/design.md](docs/design.md) und das Gesamtkonzept in der [Spec](docs/spec.md).

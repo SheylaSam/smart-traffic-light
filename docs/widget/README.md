@@ -86,7 +86,7 @@ Steuern die Faustregel oder die feste Ampel, denkt die trainierte Ampel im Hinte
 
 Die Ampel startet mit leerem Gedächtnis und lernt im Browser nach demselben Ablauf wie `training/loop.py`: tabellarisches Q-Learning, α = 0,1, γ = 0,98, ε linear von 1,0 auf 0,05 über 500 Episoden. Jede Episode ist eine Stunde mit zufällig gezogenem Szenario (±15 % gestreut). Alle 10 Episoden misst eine gierige Probefahrt die Lernkurve (Rushhour Nord–Süd, 3 Seeds).
 
-- **Zeitlupe** (oben ▶ Start, +1 s, Tempo 1–8×): Jede Sekunde wird ein Lernschritt gezeigt. Dazu gehören Situation s, Aktion a (🎲 Zufall oder aus Wissen), Belohnung r = −wartende Autos und die Update-Formel mit den echten Zahlen. Im Gedächtnis markiert ein Ring das Feld, das gerade angepasst wurde.
+- **Zeitlupe** (oben ▶ Start, +1 s, Tempo 1–8×): Jede Sekunde wird ein Lernschritt gezeigt. Dazu gehören Situation s, Aktion a (Zufall oder aus Wissen), Belohnung r = −wartende Autos und die Update-Formel mit den echten Zahlen. Im Gedächtnis markiert ein Ring das Feld, das gerade angepasst wurde.
 - **Turbo:** rechnet eine Episode pro Bild. Die 500 Episoden laufen in rund 9 Sekunden durch, das Gedächtnis wächst sichtbar, und die Lernkurve sinkt. Zum Vergleich zeigt die Kurve Lauf 5 aus dem Repo (gepunktet) sowie die feste Ampel und die Faustregel auf denselben Probe-Seeds.
 - **Gelerntes testen:** übernimmt die live trainierte Tabelle als „★ selbst trainiert“ in den Fahrmodus.
 
@@ -94,7 +94,7 @@ Die Zufallszahlen im Browser sind andere als in Python. Die live trainierte Tabe
 
 ### Geführte Demo für die Präsentation
 
-**🎬 Demo** (oben, Taste D oder `q-core.html?demo=1`) führt in sechs Szenen durch die Geschichte:
+**Demo** (oben, Taste D oder `q-core.html?demo=1`) führt in sechs Szenen durch die Geschichte:
 
 1. feste Ampel
 2. Ampel ohne Wissen

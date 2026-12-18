@@ -35,7 +35,7 @@ Die Befehle dazu stehen im [README](../README.md#training-und-auswertung), die E
 
 ## Entscheidungen und offene Punkte
 
-Die frühere Liste offener Entscheidungen (Klassen, Maximalgrün, Wartezeit-Begrenzung, Trainingsumfang, Fairness-Kriterium) ist durch das Gesamtkonzept ersetzt: siehe die [Spec](superpowers/specs/2026-10-31-lernende-ampel-design.md), insbesondere Abschnitt 6 (technisches Design) und Abschnitt 8 (Erfolgskriterien). Offen sind Replay-Export, Widget und Präsentation (siehe [roadmap.md](roadmap.md)).
+Die frühere Liste offener Entscheidungen (Klassen, Maximalgrün, Wartezeit-Begrenzung, Trainingsumfang, Fairness-Kriterium) ist durch das Gesamtkonzept ersetzt: siehe die [Spec](spec.md), insbesondere Abschnitt 6 (technisches Design) und Abschnitt 8 (Erfolgskriterien). Offen sind Replay-Export, Widget und Präsentation (siehe [roadmap.md](roadmap.md)).
 
 ## Browseransicht und Messkonvention
 

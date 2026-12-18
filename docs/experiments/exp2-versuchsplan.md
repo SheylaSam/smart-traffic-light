@@ -1,6 +1,6 @@
 # Experiment 2 – Versuchsplan (vor dem Rechnen festgelegt)
 
-Stand: 18.11.2026 · Autor: Andrea (mit Claude) · Grundlage: [Spec](../superpowers/specs/2026-10-31-lernende-ampel-design.md), [Ergebnisse Lauf 1](../results/README.md)
+Stand: 18.11.2026 · Autor: Andrea (mit Claude) · Grundlage: [Spec](../spec.md), [Ergebnisse Lauf 1](../results/README.md)
 
 Dieses Dokument wird **vor** dem ersten Trainingslauf von Experiment 2 geschrieben und danach nicht mehr verändert. Ergebnisse stehen getrennt in [`docs/results_exp2/`](../results_exp2/README.md). Der Gesamtlauf aus `models/` und `docs/results/` bleibt unverändert und ist die Referenz („Lauf 1“).
 

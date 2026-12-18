@@ -2,7 +2,7 @@
 
 Stand: 31.10.2026 · Autorin: Sheyla (mit Claude) · Projektpartner: Andrea (`don69andrea`)
 
-Dieses Dokument beschreibt, was bis zur Präsentation im Dezember gebaut wird und warum. Es ergänzt [docs/design.md](../../design.md) (Modellannahmen der ersten Simulationsversion) und ersetzt dort die Liste „Offene Entscheidungen“. Entscheidungen sind mit ihrer Herkunft markiert: **[Sheyla]** wurde mit Sheyla abgesprochen, **[Claude]** ist eine Annahme von Claude, die Sheyla beim Lesen prüfen kann.
+Dieses Dokument beschreibt, was bis zur Präsentation im Dezember gebaut wird und warum. Es ergänzt [docs/design.md](design.md) (Modellannahmen der ersten Simulationsversion) und ersetzt dort die Liste „Offene Entscheidungen“. Entscheidungen sind mit ihrer Herkunft markiert: **[Sheyla]** wurde mit Sheyla abgesprochen, **[Claude]** ist eine Annahme von Claude, die Sheyla beim Lesen prüfen kann.
 
 ## 1. Zweck
 
@@ -22,7 +22,7 @@ Das Projekt soll direkt zeigen, was im Kurs behandelt wurde: MDP (Zustand, Aktio
 
 **Nicht-Ziele**
 - Mehrere Kreuzungen, Abbieger, Fussgänger, Fahrphysik, SUMO.
-- Deep RL (DQN, PPO). Höchstens als Ausblick in der Präsentation. **Ausnahme (Entscheid 13.12.2026):** Experiment 2 vergleicht als Variante D ein kleines DQN mit der Tabelle ([Versuchsplan](../../experiments/exp2-versuchsplan.md)). Die Hauptauswertung bleibt Lauf 1 mit tabellarischem Q-Learning.
+- Deep RL (DQN, PPO). Höchstens als Ausblick in der Präsentation. **Ausnahme (Entscheid 13.12.2026):** Experiment 2 vergleicht als Variante D ein kleines DQN mit der Tabelle ([Versuchsplan](experiments/exp2-versuchsplan.md)). Die Hauptauswertung bleibt Lauf 1 mit tabellarischem Q-Learning.
 - Eine zweite Simulation in JavaScript. Gerechnet wird ausschliesslich in Python. **Ausnahme (Entscheid 13.12.2026):** Q·CORE (`docs/widget/q-core.html`) enthält eine Zeile-für-Zeile-Kopie des Simulationskerns in JavaScript, damit man das Lernen im Browser zeigen kann. Alle Zahlen in `docs/results/` kommen weiter aus Python; dass die Kopie gleich rechnet, prüft `scripts/verify_qcore.py` in der CI.
 
 **Anti-Ziele** (wäre ein Misserfolg, auch wenn es technisch läuft)
