@@ -1,6 +1,6 @@
 # Ergebnisse des Gesamtlaufs und Prüfung der Erfolgskriterien
 
-Stand dieses Berichts: 31.10.2026, Branch `feat/kern-training-auswertung` · Grundlage: [Spec](../superpowers/specs/2026-10-31-lernende-ampel-design.md), Abschnitt 8 (Erfolgskriterien) und Abschnitt 6.2 (Kalibrierziel)
+Stand dieses Berichts: 31.10.2026 · Grundlage: [Spec](../spec.md), Abschnitt 8 (Erfolgskriterien) und Abschnitt 6.2 (Kalibrierziel)
 
 Dieses Dokument hält den ersten vollständigen Lauf fest: was gerechnet wurde, wie lange es dauerte, welche Zahlen herauskamen und ob die Erfolgskriterien erfüllt sind. Alle Zahlen stammen unverändert aus dem Lauf. Es wurde nach dem Lauf nichts nachjustiert (weder Klassen, Lernrate, Gewichte noch Raster), und die Test-Seeds wurden nie zum Einstellen oder Trainieren verwendet.
 

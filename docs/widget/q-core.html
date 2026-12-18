@@ -164,7 +164,7 @@ main > *, .brain > *, .app > * { min-width: 0; }
       <span class="row" id="speeds" title="Simulierte Sekunden pro echter Sekunde"><span class="k">Tempo</span></span>
       <button class="btn" id="sound" title="Ton an/aus (T)">♪ aus</button>
     </div>
-    <button class="btn" id="demo-btn" title="Geführte Demo für die Präsentation (D)">🎬 Demo</button>
+    <button class="btn" id="demo-btn" title="Geführte Demo für die Präsentation (D)">Demo</button>
     <button class="btn helpbtn" id="help" title="Erklärung (H)">?</button>
   </header>
   <div class="demobar" id="demobar" hidden>
@@ -255,7 +255,7 @@ main > *, .brain > *, .app > * { min-width: 0; }
     </ol>
     <div style="margin-bottom:0.8em">Oben schaltest du zwischen zwei Modi: <b style="color:var(--hold)">◉ Fahren</b> zeigt das fertig trainierte Modell. <b style="color:var(--amber)">◆ Training</b> zeigt, wie es durch Reinforcement Learning lernt: Belohnung, Ausprobieren, Q-Update und Lernkurve.</div>
     <div class="keys">Oben: ▶ Start, Tempo und Ton. Links bedienst du den Modus Schritt für Schritt (1, 2, 3).<br>Tasten: Leertaste Start/Pause · → eine Sekunde · 1–5 Steuerung · N S O W Stau · M Modus · D Demo · H Hilfe</div>
-    <div class="row"><button class="btn big" id="intro-demo" title="Geführter Ablauf für die Präsentation (D)">🎬 Geführte Demo</button><button class="btn big" id="intro-go">Selbst ausprobieren ▶</button></div>
+    <div class="row"><button class="btn big" id="intro-demo" title="Geführter Ablauf für die Präsentation (D)">Geführte Demo</button><button class="btn big" id="intro-go">Selbst ausprobieren ▶</button></div>
   </div>
 </div>
 
@@ -624,7 +624,7 @@ const SCENES = [
     run() { setMode("drive"); setRates(PRESETS.rush_ns.rates); setBrain("tages"); reset(); setSpeed(4); setPlaying(true); } },
   { title: "Eine Ampel ohne Wissen", body: "Das Gedächtnis (B) ist leer. Die Ampel kennt keine Situation und entscheidet per Münzwurf, die Staus wachsen.",
     run() { setMode("drive"); setRates(PRESETS.rush_ns.rates); setBrain("agent0"); reset(); setSpeed(4); setPlaying(true); } },
-  { title: "Lernen durch Belohnung", body: "Jede Sekunde: Situation ansehen, halten oder wechseln, Belohnung = minus wartende Autos. Damit wird ein Q-Wert korrigiert (C). Am Anfang probiert sie fast nur zufällig (🎲).",
+  { title: "Lernen durch Belohnung", body: "Jede Sekunde: Situation ansehen, halten oder wechseln, Belohnung = minus wartende Autos. Damit wird ein Q-Wert korrigiert (C). Am Anfang probiert sie fast nur zufällig.",
     run() { setMode("train"); resetTraining(); setSpeed(1); setPlaying(true); } },
   { title: "500 Stunden Verkehr im Zeitraffer", body: "Jede Episode ist eine simulierte Stunde. Das Gedächtnis füllt sich, die Lernkurve fällt unter die feste Ampel bis zur Faustregel.",
     run() { setMode("train"); if (T.done) resetTraining(); setTurbo(true); } },
@@ -719,8 +719,8 @@ function updateTrainHud() {
     box.innerHTML = T.q.size ? `<div class="formula">Bereit (${T.q.size} Situationen bekannt). Drück <b>▶ Start</b> für die Zeitlupe oder <b>⏩ Turbo</b> zum Weitertrainieren.</div>` : `<div class="formula">Das Gedächtnis ist leer. Drück <b>▶ Start</b> für die Zeitlupe (jede Sekunde ein Lernschritt) oder <b>⏩ Turbo</b> für alle 500 Episoden.</div>`;
   } else {
     const word = L.action ? `<b style="color:${C.sw}">WECHSELN</b>` : `<b style="color:${C.hold}">HALTEN</b>`;
-    const why = L.explore ? `<em class="dice">🎲 Zufall (ε = ${Math.round(L.eps * 100)} %)</em>`
-      : L.guess ? `<em class="dice">🎲 geraten (${L.known ? "beide Aktionen gleich bewertet" : "Situation noch unbekannt"})</em>`
+    const why = L.explore ? `<em class="dice">Zufall (ε = ${Math.round(L.eps * 100)} %)</em>`
+      : L.guess ? `<em class="dice">geraten (${L.known ? "beide Aktionen gleich bewertet" : "Situation noch unbekannt"})</em>`
       : `<em style="font-style:normal;color:var(--hold)">aus Wissen</em>`;
     const gate = L.gate ? ` <small>(${L.gate === "clearance" ? "Räumung" : "Mindestgrün"}: Aktion wirkt gerade nicht)</small>` : "";
     box.innerHTML = `<div class="ls">
